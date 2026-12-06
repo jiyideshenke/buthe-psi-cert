@@ -1,4 +1,8 @@
 import ButheCert.ButheTheorem2
+import ButheCert.ButheTable1
+import ButheCert.ButheTail11
+import ButheCert.ButheTail5e11
+import ButheCert.ButheTail1e12
 
 /-!
 # Axiom footprint of the Büthe formalisation
@@ -12,3 +16,7 @@ extra trusted axiom.
 #print axioms ButheCert.buthe_transfer_upper
 #print axioms ButheCert.buthe_transfer_lower
 #print axioms ButheCert.buthe_theta_eq_sum_Icc
+#print axioms PsiLowerReduction.butheTable1_rows_ok
+#print axioms PsiLowerReduction.butheTable1_covers
+#print axioms PsiLowerReduction.task_lower_of_butheTable1
+#print axioms PsiLowerReduction.task_lower_of_butheTail1e12
