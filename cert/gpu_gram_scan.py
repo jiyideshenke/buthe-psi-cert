@@ -96,7 +96,7 @@ class Kernel(object):
     """Hybrid Z(t) evaluator."""
 
     def __init__(self, table_path, device, em_until=1e4, em_factor=2.5,
-                 em_min=400, use_correction=True, t_small=30.0):
+                 em_min=400, use_correction=True, t_small=30.0, kernel='f64'):
         tab = json.load(open(table_path, encoding="utf-8"))
         self.grid = np.array(tab["grid"], dtype=np.float64)
         self.C = np.array(tab["C"], dtype=np.float64)
@@ -106,6 +106,11 @@ class Kernel(object):
         self.em_min = em_min
         self.use_correction = use_correction
         self.t_small = t_small
+        self.kernel = kernel
+        self.dd = None
+        if kernel == 'dd':
+            import gpu_rs_dd
+            self.dd = gpu_rs_dd.DDKernel(table_path, device)
 
     def correction(self, ts):
         ts = np.asarray(ts, dtype=np.float64)
@@ -140,6 +145,8 @@ class Kernel(object):
 
     def Z_rs(self, ts):
         ts = np.asarray(ts, dtype=np.float64)
+        if self.dd is not None:
+            return self.dd.Z(ts)
         t = torch.as_tensor(ts, dtype=DT, device=self.device)
         ns = torch.floor(torch.sqrt(t / TWO_PI)).to(torch.int64)
         nmax = int(ns.max().item())
@@ -226,10 +233,11 @@ def main():
     ap.add_argument("--em-refine-until", type=float, default=3e5)
     ap.add_argument("--t-small", type=float, default=30.0)
     ap.add_argument("--no-correct", action="store_true")
+    ap.add_argument("--kernel", default="f64", choices=["f64", "dd"])
     args = ap.parse_args()
     dev = torch.device(args.device)
     K = Kernel(args.table, dev, em_until=args.em_until, em_factor=args.em_factor,
-               use_correction=not args.no_correct)
+               use_correction=not args.no_correct, kernel=args.kernel)
     T = args.T
     h = args.h
     t0 = time.time()
@@ -273,7 +281,7 @@ def main():
     newton_time = time.time() - t2
 
     out = {"T": T, "h": h, "scan_points": npts,
-           "corrected": not args.no_correct,
+           "corrected": not args.no_correct, "kernel": args.kernel,
            "em_until": args.em_until, "em_factor": args.em_factor,
            "em_refine_until": args.em_refine_until, "t_small": args.t_small,
            "newton_iters": args.newton,
