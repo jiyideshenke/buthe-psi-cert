@@ -37,6 +37,9 @@
 | `cert/gpu_buthe_sum.py` + `cert/gpu_buthe_sum.json` | **GPU 显式公式求和核**（torch complex128）：对已验证的 200 个零点做 GPU↔mpmath 比对（相对偏差 **6.5×10⁻¹⁴**），并测得 **4.35×10⁸ 零点/秒** ⇒ T=10¹¹ 的求和阶段 **≈823 s** |
 | `cert/part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上面的比对复现 |
 | `cert/zeros_shard.py` / `validate_shard.py` / `reduce_shards.py` / `run_shard.slurm` | ζ 临界线零点分片生产、预言机校验、归约与 Slurm 作业模板 |
+| `cert/hl_contour.py` + `cert/hl_contour_table.json` | **无掩码 Hardy–Littlewood 系数表**：Ψ 的轮廓（Cauchy）导数 ⇒ 全网格一致，masked = 0/1025 | ✅ 与 mp.diff 交叉校验 max 9.34e-30 |
+| `cert/mp_em.py` | **独立的 Euler–Maclaurin 参照**（mpmath 任意精度），用于给内核误差定标 | ✅ |
+| `cert/kernel_worst_case.py` + `.json` / `cert/kernel_vs_em_ref.py` + `.json` | 生产高度段（t≈1e4…1e7）按 p 的最坏误差实测（旧掩码表 vs 新轮廓表） | ✅ 最坏 4.79e-7 → **1.20e-8**（40×） |
 | `docs/buthe-1-7-spec.md` | (1.7) 的**实现记录与 Lean 坑清单**（已实现；保留作复用参考） |
 | `docs/discussion-8060.md` | 哥德巴赫猜想研究台讨论贴 #8060 的同步稿 |
 
