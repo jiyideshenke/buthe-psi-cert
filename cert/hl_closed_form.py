@@ -1,4 +1,4 @@
-"""Closed-form Hardy-Littlewood correction via Siegel Psi (stable derivatives).
+"""Closed-form Hardy-Littlewood correction via Siegel Psi.
 
 Classical facts (O Sullivan, arXiv:1811.01130, eqs (1.7) and (1.11a-d)):
 
@@ -21,12 +21,12 @@ so the paper coefficients are rescaled by C_m = C_m_paper / (2 pi)^{m/2}, i.e.
     C_3 = -(1/162)(2pi)^{-6} Psi^{(9)}(2p) - (1/15)(2pi)^{-4} Psi^{(5)}(2p)
                     - (1/8)(2pi)^{-2} Psi^{(1)}(2p)
 
-Psi has REMOVABLE singularities at u = 1/2, 3/2 (p = 1/4, 3/4), so the naive
-quotient rule for the derivatives blows up there.  Instead the Taylor
-coefficients of Psi at each grid point are computed by exact recurrences for
-    N(x) = cos(A(u0+x)),  A(u) = pi(u^2/2 - u - 1/8),
-    D(x) = cos(pi(u0+x)),
-and then Psi^{(k)}(u0) = k! * c_k with C = N/D expanded recursively.
+LIMITATION (measured, see cert/hl_closed_form.json): the finite asymptotic
+series built from these coefficients DIVERGES near p = 1/4 and p = 3/4, where
+Psi varies so rapidly that its 9th derivative reaches ~1e21.  That is exactly
+why Blagouchine and Edwards resum the series with a continued fraction; the
+continued fraction is still missing here.  The two-coefficient table extracted
+from data (cert/hl_table_ld2.json) stays stable everywhere.
 
 Usage:  python3 hl_closed_form.py --build --npts 1025 --ncoef 4 --out hl_closed_table.json
         python3 hl_closed_form.py --validate --out hl_closed_table.json
@@ -43,53 +43,25 @@ import numpy as np
 TWO_PI = 2.0 * math.pi
 
 
-def psi_taylor_coeffs(u0, kmax, dps=60):
-    """Taylor coefficients of Psi at u0, by exact recurrences."""
+def psi_direct(u):
+    """Psi(u) = cos(pi(u^2/2 - u - 1/8)) / cos(pi u); the removable
+    singularities at u = 1/2, 3/2 are handled by l Hopital."""
     import mpmath as mp
-    mp.mp.dps = dps
-    u = mp.mpf(u0)
-    A0 = mp.pi * (u**2 / 2 - u - mp.mpf(1) / 8)
-    A1 = mp.pi * (u - 1)
-    A2 = mp.pi / 2
-    E = [mp.mpf(0)] * (kmax + 1)
-    Em = [mp.mpf(0)] * (kmax + 1)
-    E[0] = mp.exp(mp.j * A0)
-    Em[0] = mp.exp(-mp.j * A0)
-    for n in range(1, kmax + 1):
-        t1 = A1 * E[n - 1]
-        t2 = 2 * A2 * (n - 1) * E[n - 2] if n >= 2 else mp.mpf(0)
-        E[n] = mp.j * (t1 + t2) / n
-        s1 = A1 * Em[n - 1]
-        s2 = 2 * A2 * (n - 1) * Em[n - 2] if n >= 2 else mp.mpf(0)
-        Em[n] = -mp.j * (s1 + s2) / n
-    N = [(E[n] + Em[n]) / 2 for n in range(kmax + 1)]
-    D = [mp.mpf(0)] * (kmax + 1)
-    c0 = mp.cos(mp.pi * u)
-    s0 = mp.sin(mp.pi * u)
-    for n in range(kmax + 1):
-        if n % 4 == 1:
-            D[n] = -s0
-        elif n % 4 == 3:
-            D[n] = s0
-        elif n % 4 == 2:
-            D[n] = -c0
-        else:
-            D[n] = c0
-    C = [mp.mpf(0)] * (kmax + 1)
-    d0 = D[0]
-    for k in range(kmax + 1):
-        s = N[k]
-        for j in range(1, k + 1):
-            s -= D[j] * C[k - j]
-        C[k] = s / d0
-    return C
+    u = mp.mpf(u)
+    A = mp.pi * (u**2 / 2 - u - mp.mpf(1) / 8)
+    den = mp.cos(mp.pi * u)
+    if abs(den) < mp.mpf(10) ** (-mp.mp.dps + 10):
+        dnum = -mp.pi * (u - 1) * mp.sin(A)
+        dden = -mp.pi * mp.sin(mp.pi * u)
+        return dnum / dden
+    return mp.cos(A) / den
 
 
 def psi_derivs(u0, kmax, dps=60):
-    """Psi^{(j)}(u0) for j = 0..kmax."""
+    """Psi^{(j)}(u0) for j = 0..kmax, by high precision numerical differentiation."""
     import mpmath as mp
-    cc = psi_taylor_coeffs(u0, kmax, dps=dps)
-    return [mp.factorial(j) * cc[j] for j in range(kmax + 1)]
+    mp.mp.dps = dps
+    return [mp.diff(psi_direct, mp.mpf(u0), k) for k in range(kmax + 1)]
 
 
 def build_table(npts, ncoef, nmax_der=9):
@@ -173,7 +145,8 @@ def main():
                "grid": [float(x) for x in grid],
                "C": [[float(v) for v in row] for row in C],
                "build_seconds": time.time() - t0,
-               "source": "Psi(u)=cos(pi(u^2/2-u-1/8))/cos(pi u); O Sullivan arXiv:1811.01130 eqs (1.7),(1.11a-d)"}
+               "source": "Psi(u)=cos(pi(u^2/2-u-1/8))/cos(pi u); O Sullivan arXiv:1811.01130 eqs (1.7),(1.11a-d)",
+               "limitation": "the finite series diverges near p=1/4,3/4; a continued fraction is needed there"}
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(tab, fh)
         print("table written: %s (%.1fs)" % (args.out, tab["build_seconds"]))
