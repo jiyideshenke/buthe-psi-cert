@@ -3,6 +3,7 @@ import ButheCert.ButheTable1
 import ButheCert.ButheTail11
 import ButheCert.ButheTail5e11
 import ButheCert.ButheTail1e12
+import ButheCert.ButheConstants
 
 /-!
 # Axiom footprint of the Büthe formalisation
@@ -20,3 +21,7 @@ extra trusted axiom.
 #print axioms PsiLowerReduction.butheTable1_covers
 #print axioms PsiLowerReduction.task_lower_of_butheTable1
 #print axioms PsiLowerReduction.task_lower_of_butheTail1e12
+#print axioms ButheCert.buthe_1_6
+#print axioms ButheCert.transfer_upper_at
+#print axioms ButheCert.coef_ineq
+#print axioms ButheCert.u_four
