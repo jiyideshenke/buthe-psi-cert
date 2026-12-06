@@ -1,0 +1,16 @@
+{
+  "table": "C:\\Users\\qin\\Desktop\\\u9879\u76ee\\\u6b4c\u5fb7\u731c\u60f3\\buthe-psi-cert\\cert\\hl_table_ld2.json",
+  "ncoef": 2,
+  "max_fit_residual": 2.4526219372100755e-07,
+  "validation": {
+    "points": 32,
+    "t_min": 11547.819846894581,
+    "t_max": 86596432.33600654,
+    "max_abs_err": 4.993445728573853e-07,
+    "max_abs_err_times_t^1.75": 27473833.16460809,
+    "max_abs_err_times_t^1.25": 2952.3596192681694,
+    "max_abs_err_times_t^0.25": 3.4093317006555094e-05,
+    "fitted_slope": -0.26441842300577734,
+    "expected_slope": -1.25
+  }
+}

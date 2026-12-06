@@ -70,7 +70,7 @@ def z_ref_mp(t, dps=30):
 
 def extract_one(args):
     """Extract C_0..C_{k-1} at one p by fitting over several N."""
-    p, Ns, dps, ncoef = args
+    p, Ns, dps, ncoef, ld = args
     import mpmath as mp
     mp.mp.dps = dps
     xs = []
@@ -86,9 +86,20 @@ def extract_one(args):
         g = mp.gamma(mp.mpc(mp.mpf(1) / 4, tt / 2))
         th = mp.arg(g) - (tt / 2) * mp.log(mp.pi)
         zex = mp.re(mp.exp(mp.j * th) * z)
-        n = np.arange(1, N + 1, dtype=np.float64)
-        ph = float(theta(t)) - t * np.log(n)
-        ms = 2.0 * float(np.sum(n ** -0.5 * np.cos(ph)))
+        if ld:
+            # 80-bit long double (Linux): the phase t*log(n) is the
+            # precision bottleneck, so keep it in extended precision
+            tl = np.longdouble(t)
+            n = np.arange(1, N + 1, dtype=np.longdouble)
+            th = (np.longdouble(0.5) * tl * np.log(tl / np.longdouble(TWO_PI))
+                  - np.longdouble(0.5) * tl - np.longdouble(math.pi) / 8
+                  + 1 / (48 * tl) + 7 / (np.longdouble(5760) * tl ** 3))
+            ph = th - tl * np.log(n)
+            ms = 2.0 * float(np.sum(n ** np.longdouble(-0.5) * np.cos(ph)))
+        else:
+            n = np.arange(1, N + 1, dtype=np.float64)
+            ph = float(theta(t)) - t * np.log(n)
+            ms = 2.0 * float(np.sum(n ** -0.5 * np.cos(ph)))
         u = t / TWO_PI
         parity = 1.0 if (N % 2 == 1) else -1.0
         xs.append(1.0 / (N + p))
@@ -101,9 +112,9 @@ def extract_one(args):
     return p, list(sol[::-1]), resid
 
 
-def build_table(npts, Ns, dps, ncoef, procs):
+def build_table(npts, Ns, dps, ncoef, procs, ld=False):
     ps = [i / float(npts - 1) for i in range(npts)]
-    tasks = [(p, Ns, dps, ncoef) for p in ps]
+    tasks = [(p, Ns, dps, ncoef, ld) for p in ps]
     results = {}
     if procs > 1:
         import multiprocessing as mp_
@@ -169,6 +180,8 @@ def main():
     ap.add_argument("--ncoef", type=int, default=2)
     ap.add_argument("--dps", type=int, default=30)
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--longdouble", action="store_true",
+                    help="use 80-bit long double for the main sum (Linux only)")
     ap.add_argument("--Ns", default="128,256,512,1024,2048")
     ap.add_argument("--table", default="hardy_littlewood_table.json")
     ap.add_argument("--out", default="hardy_littlewood.json")
@@ -177,9 +190,10 @@ def main():
 
     if args.build:
         t0 = time.time()
-        grid, C, resids = build_table(args.npts, Ns, args.dps, args.ncoef, args.procs)
+        grid, C, resids = build_table(args.npts, Ns, args.dps, args.ncoef, args.procs, args.longdouble)
         tab = {"npts": args.npts, "ncoef": args.ncoef, "Ns": Ns, "dps": args.dps,
-               "build_command": "python3 hardy_littlewood.py --build --npts %d --ncoef %d --Ns %s --dps %d --procs 4" % (args.npts, args.ncoef, ','.join(str(x) for x in Ns), args.dps),
+               "longdouble": bool(args.longdouble),
+               "build_command": "python3 hardy_littlewood.py --build --npts %d --ncoef %d --Ns %s --dps %d --procs 4%s" % (args.npts, args.ncoef, ','.join(str(x) for x in Ns), args.dps, ' --longdouble' if args.longdouble else ''),
                "grid": [float(x) for x in grid],
                "C": [[float(v) for v in row] for row in C],
                "max_fit_residual": float(np.max(resids)),
@@ -198,7 +212,7 @@ def main():
            "max_fit_residual": tab["max_fit_residual"]}
 
     pts = []
-    for k in range(4, 6):
+    for k in range(4, 8):
         for j in range(8):
             pts.append(10.0 ** (k + (j + 0.5) / 8.0))
     pts = np.array(pts)
