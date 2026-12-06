@@ -1,7 +1,7 @@
 # 讨论贴 8060 同步稿（哥德巴赫猜想研究台）
 
 > 状态：已定稿，待发布到 `CGandGameEngineLearner/goldbach-proofs` 讨论贴 #8060。
-> 新仓库：`mars102574-max/buthe-psi-cert`（公开）。
+> 新仓库：`jiyideshenke/buthe-psi-cert`（公开，已推送 24 个文件）。
 
 ## 本轮进展：Büthe 2018 定理 2 的 Lean 形式化完成 + 数值证书分层
 
@@ -23,7 +23,7 @@ Büthe（2018, Math. Comp. 87, 1991–2009, arXiv:1511.02032v1）定理 2：
 
 ### 2. Lean 侧：目标定理已证明，公理足迹干净
 
-仓库 `mars102574-max/buthe-psi-cert`（仅依赖 Mathlib，Mathlib 自带 `Chebyshev.theta/psi`）：
+仓库 `jiyideshenke/buthe-psi-cert`（仅依赖 Mathlib，Mathlib 自带 `Chebyshev.theta/psi`）：
 
 - `ButheCert/ButheTheorem2.lean`：把 Büthe §6.1 引理 1（(6.4)/(6.5)）的 ψ→θ 搬运形式化，
   并给出目标定理的证明。三条输入（Büthe (1.5)、(6.10)、(6.11)）是**定理的假设参数**，
