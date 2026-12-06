@@ -85,5 +85,9 @@ t=10⁸ 处 2.62e-07 → 3.17e-10（826×）。
 配套：长双精度系数表 `hl_table_ld2.json`（拟合残差 2.45e-07，比原表好 74×）、
 `calibration/dd_log_test.py`、`dd_parts_test.py`、`dd_ops_test.py`、`dd_phase_error.py`、`dd_vs_f64.py`。
 
+**GPU 双精度版（`gpu_rs_dd.py`）**：torch/CUDA 移植，逐位复现 numpy 精度（t=10¹¹ 处 4.3742e-11）；
+实测吞吐 4.15×10⁸ 项/秒（比 float64 慢 13.8×）。
+**代价模型的实质变化（外推）**：走 Gram 块方法时，T=10¹¹ 的扫描用双精度只要 **10.2 GPU·h**（float64 是 741 GPU·h，但需要额外的高精度复核通道）。
+
 **未解决**：t>10⁴ 段的定位精度仍受两系数表截断误差限制（O(t^{−5/4})）；
 ψ 求和所需的 ~1e-15 零点精度（需 double-double / MPFR / 64 位定点）。
