@@ -1,0 +1,16 @@
+{
+  "table": "C:\\Users\\qin\\Desktop\\\u9879\u76ee\\\u6b4c\u5fb7\u731c\u60f3\\buthe-psi-cert\\cert\\hardy_littlewood_table.json",
+  "ncoef": 2,
+  "max_fit_residual": 1.8274432269815843e-05,
+  "validation": {
+    "points": 16,
+    "t_min": 11547.819846894581,
+    "t_max": 865964.3233600653,
+    "max_abs_err": 2.912543383692956e-07,
+    "max_abs_err_times_t^1.75": 2045.7813324143506,
+    "max_abs_err_times_t^1.25": 2.1984126348460764,
+    "max_abs_err_times_t^0.25": 3.0192383770394705e-06,
+    "fitted_slope": -0.49125150643016885,
+    "expected_slope": -1.25
+  }
+}
