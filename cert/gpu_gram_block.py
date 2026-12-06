@@ -252,6 +252,7 @@ def main():
                                  "median_abs_diff": float(np.median(dif)) if dif else None}
     except Exception as exc:
         out["mpmath_compare_error"] = "%s: %s" % (type(exc).__name__, exc)
+    np.save(args.out.replace(".json", "_zeros.npy"), found)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2, ensure_ascii=False)
     print(json.dumps(out, indent=2, ensure_ascii=False))
