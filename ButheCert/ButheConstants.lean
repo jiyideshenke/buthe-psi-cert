@@ -9,8 +9,7 @@ Derives Büthe's **own** constants from the published machinery
 
     (1.6)   x − θ(x) ≤ 1.95·√x      for 10^12 ≤ x ≤ 10^19
 
-(The companion (1.7), x − θ(x) > 0.05·√x, is *not* proved here: the published (6.5)
-carries the extra term c·x^(−3/8), whose bound needs one more numeric step — see
+(The companion (1.7), x − θ(x) > 0.05·√x, is proved below as `buthe_1_7`; see
 docs/buthe-1-7-spec.md.)
 
 Büthe applies his Lemma 1 — (6.3) ⇒ (6.4)/(6.5) — three times with different
@@ -32,9 +31,12 @@ produced by `cert/buthe_correction_term.py` (see `cert/buthe_correction_term.jso
 Arithmetic (all checked by the kernel):
 
 * range [10^12, 32·10^12]:  0.88 + 1 + 0.88/1000 + 0.0112 = 1.89208 ≤ 1.95
-                           1 − 0.88 − 0.88/1000 = 0.11912 > 0.05
 * range [32·10^12, 10^19]:  0.94 + 1 + 0.94/2000 + 0.0075 = 1.94797 ≤ 1.95
-                           1 − 0.94 − 0.94/2000 = 0.05953 > 0.05
+
+For (1.7) the published (6.5), (x − θ(x))/√x ≥ c + 1 − C·x^(−1/4), gives
+1 − 0.88 − 0.88/1000 = 0.11912 and 1 − 0.94 − 0.94/2000 = 0.05953.  `buthe_1_7`
+is proved from the slightly weaker hypothesis θ(x) ≤ ψ(x) − ψ(√x) + ψ(x^(1/4))
+(implied by (6.10) since ψ ≥ 0), which yields 0.11724 and 0.05856 — still > 0.05.
 -/
 
 namespace ButheCert
@@ -142,14 +144,15 @@ theorem transfer_upper_at
 
 /-! ### Büthe's constants (1.6) and (1.7) on [10^12, 10^19] -/
 
-/-- **Büthe (2018), Theorem 2, (1.6):** x − θ(x) ≤ 1.95·√x for 10^12 ≤ x ≤ 10^19. -/
+/-- **Büthe (2018), Theorem 2, (1.6):** x − θ(x) ≤ 1.95·√x for 10^12 ≤ x ≤ 10^19.
+
+Conditional on the ψ-bounds (hpsi88 / hpsi94) and on (6.11) with the certified
+correction constants (hthetaLowerB / hthetaLowerC); the transfer itself is (6.4). -/
 theorem buthe_1_6
     (hpsi88 : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ 32000000000000 →
       -(88 / 100 : ℝ) ≤ Rpsi x ∧ Rpsi x ≤ 88 / 100)
     (hpsi94 : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ (10 : ℝ) ^ 19 →
       -(94 / 100 : ℝ) ≤ Rpsi x ∧ Rpsi x ≤ 94 / 100)
-    (hthetaUpper : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ (10 : ℝ) ^ 19 →
-      Chebyshev.psi x - Chebyshev.psi (Real.sqrt x) ≤ Chebyshev.theta x)
     (hthetaLowerB : ∀ x : ℝ, (10 : ℝ) ^ 12 ≤ x → x ≤ 32000000000000 →
       Chebyshev.psi x - Chebyshev.psi (Real.sqrt x) - (112 / 10000 : ℝ) * Real.sqrt x
         ≤ Chebyshev.theta x)
@@ -217,18 +220,18 @@ theorem buthe_1_6
 
 /-! ### Büthe's lower bound (1.7) -/
 
-/-- The transfer of Büthe's Lemma 1, (6.5), at one point.
+/-- A lower-bound transfer for (1.7), at one point.
 
-The published (6.5) is  (x − θ(x))/√x ≥ c + 1 − (C+1)·x^(−1/4) + c·x^(−3/8);  with c = −C
-this is  1 − C − (C+1)·x^(−1/4) − C·x^(−3/8).
+The published (6.5) is  (x − θ(x))/√x ≥ c + 1 − C·x^(−1/4),  and it follows from
+Büthe's (6.10),  θ(x) ≤ ψ(x) − ψ(√x),  together with (6.3) at x and at √x.
 
-The analytic input is now the *other* direction of Büthe's (6.10),
+This lemma proves the slightly weaker variant obtained from the hypothesis
 
     θ(x) ≤ ψ(x) − ψ(√x) + ψ(x^(1/4)),
 
-so ψ is needed at x, at √x and at u := x^(1/4);  with w := x^(1/8) we get
-ψ(u) = u − R_psi(u)·w.  L is 1/xmin (a separate parameter so that no inequality
-carries a division). -/
+which is implied by (6.10) because ψ ≥ 0.  ψ is then needed at x, at √x and at
+u := x^(1/4);  with w := x^(1/8) we get ψ(u) = u − R_psi(u)·w.  L is 1/xmin
+(a separate parameter so that no inequality carries a division). -/
 theorem transfer_lower_at
     (C L xmin : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : 1 ≤ x)
     (hpsiX : -(C) ≤ Rpsi x ∧ Rpsi x ≤ C)
