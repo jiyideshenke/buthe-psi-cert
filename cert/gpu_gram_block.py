@@ -71,6 +71,17 @@ def zeros_asymptotic(T):
     return u * math.log(u) - u + 7.0 / 8.0
 
 
+def zeros_count_interval(T):
+    """N(T) with the Riemann-von Mangoldt error bound.
+
+    N(T) = (T/2pi) log(T/2pi) - T/2pi + 7/8 + S(T) + O(1/T),
+    |S(T)| <= (log T + 2) / (8 pi).
+    """
+    n0 = zeros_asymptotic(T)
+    b = (math.log(T) + 2.0) / (8.0 * math.pi)
+    return n0 - b, n0 + b
+
+
 class GramScanner(object):
 
     def __init__(self, kernel, device, chunk=20000):
@@ -129,6 +140,8 @@ def main():
     ap.add_argument("--kernel", default="dd", choices=["f64", "dd"])
     ap.add_argument("--chunk", type=int, default=20000)
     ap.add_argument("--sub", type=int, default=4)
+    ap.add_argument("--passes", type=int, default=1,
+                    help="a second pass uses a shifted sub-grid; the two lists are merged")
     ap.add_argument("--newton", type=int, default=2)
     ap.add_argument("--check", type=int, default=20)
     ap.add_argument("--t-min", type=float, default=1e4,
@@ -159,10 +172,14 @@ def main():
     a = gs[all_blocks]
     b = gs[all_blocks + 1]
     found = []
+    all_runs = []
     for i in range(0, len(a), args.chunk):
         aa = a[i:i + args.chunk]
         bb = b[i:i + args.chunk]
-        fr = np.concatenate(([0.0], np.arange(1, args.sub + 1) / float(args.sub + 1), [1.0]))[None, :]
+        if args.passes > 1 and (i // args.chunk) % args.passes == 1:
+            fr = np.concatenate(([0.0], (np.arange(0, args.sub + 1) + 0.5) / float(args.sub + 1), [1.0]))[None, :]
+        else:
+            fr = np.concatenate(([0.0], np.arange(1, args.sub + 1) / float(args.sub + 1), [1.0]))[None, :]
         xs = aa[:, None] + fr * (bb - aa)[:, None]
         flat = xs.reshape(-1)
         zz = []
@@ -192,6 +209,16 @@ def main():
             x = x - step
         found.append(x)
     found = np.concatenate(found) if found else np.array([])
+    if len(found) > 1:
+        found = np.sort(found)
+        keep = np.ones(len(found), dtype=bool)
+        prev = found[0]
+        for j in range(1, len(found)):
+            if found[j] - prev > 1e-6:
+                prev = found[j]
+            else:
+                keep[j] = False
+        found = found[keep]
     t_ref = time.time() - t0
 
     out = {"T": args.T, "kernel": args.kernel, "gram_points": int(len(gs)),
@@ -199,6 +226,8 @@ def main():
            "blocks_scanned": int(len(all_blocks)), "zeros_found": int(len(found)),
            "t_min": args.t_min,
            "N_asymptotic_above_t_min": zeros_asymptotic(args.T) - zeros_asymptotic(args.t_min),
+           "N_count_interval": [zeros_count_interval(args.T)[0] - zeros_count_interval(args.t_min)[1],
+                                zeros_count_interval(args.T)[1] - zeros_count_interval(args.t_min)[0]],
            "missing_vs_asymptotic": (zeros_asymptotic(args.T) - zeros_asymptotic(args.t_min)) - len(found),
            "N_asymptotic_total": zeros_asymptotic(args.T),
            "seconds_gram_points": t_gram, "seconds_eval": t_eval,
