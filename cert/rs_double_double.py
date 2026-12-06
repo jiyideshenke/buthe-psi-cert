@@ -189,9 +189,14 @@ def mp_Z(t, dps=40):
     mp.mp.dps = dps
     tt = mp.mpf(t)
     s = mp.mpc(mp.mpf(1) / 2, tt)
-    try:
-        z = mp.mp.rs_zeta(s)
-    except Exception:
+    # mpmath's rs_zeta loops forever for small t (its correction-term count L
+    # does not converge), so use it only for t >= 1e4 and Euler-Maclaurin below
+    if tt >= 10000:
+        try:
+            z = mp.mp.rs_zeta(s)
+        except Exception:
+            z = mp.zeta(s)
+    else:
         z = mp.zeta(s)
     g = mp.gamma(mp.mpc(mp.mpf(1) / 4, tt / 2))
     th = mp.arg(g) - (tt / 2) * mp.log(mp.pi)
