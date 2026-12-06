@@ -154,7 +154,11 @@ def correction(ts, grid, C, order=6):
     acc = np.zeros(len(ts))
     for m in range(cm.shape[1]):
         acc += cm[:, m] * u ** (-0.5 * m)
-    return parity * u ** -0.25 * acc
+    out = parity * u ** -0.25 * acc
+    # the asymptotic remainder is only valid for large u; below the threshold
+    # the plain main sum is used (small t needs an Euler-Maclaurin branch)
+    out = np.where(ts >= 1e4, out, 0.0)
+    return out
 
 
 def main():
@@ -162,10 +166,10 @@ def main():
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--validate", action="store_true")
     ap.add_argument("--npts", type=int, default=1025)
-    ap.add_argument("--ncoef", type=int, default=4)
+    ap.add_argument("--ncoef", type=int, default=2)
     ap.add_argument("--dps", type=int, default=30)
     ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--Ns", default="32,64,128,256,512")
+    ap.add_argument("--Ns", default="128,256,512,1024,2048")
     ap.add_argument("--table", default="hardy_littlewood_table.json")
     ap.add_argument("--out", default="hardy_littlewood.json")
     args = ap.parse_args()
@@ -175,6 +179,7 @@ def main():
         t0 = time.time()
         grid, C, resids = build_table(args.npts, Ns, args.dps, args.ncoef, args.procs)
         tab = {"npts": args.npts, "ncoef": args.ncoef, "Ns": Ns, "dps": args.dps,
+               "build_command": "python3 hardy_littlewood.py --build --npts %d --ncoef %d --Ns %s --dps %d --procs 4" % (args.npts, args.ncoef, ','.join(str(x) for x in Ns), args.dps),
                "grid": [float(x) for x in grid],
                "C": [[float(v) for v in row] for row in C],
                "max_fit_residual": float(np.max(resids)),

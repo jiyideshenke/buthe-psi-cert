@@ -50,7 +50,10 @@ class Kernel(object):
         acc = np.zeros(len(ts))
         for m in range(cm.shape[1]):
             acc += cm[:, m] * u ** (-0.5 * m)
-        return parity * u ** -0.25 * acc
+        out = parity * u ** -0.25 * acc
+        # the asymptotic remainder is invalid for small u; below t = 1e4 the
+        # plain main sum is used (that range needs an Euler-Maclaurin branch)
+        return np.where(np.asarray(ts, dtype=np.float64) >= 1e4, out, 0.0)
 
     def Z(self, ts):
         """Z(t) for a batch of t."""

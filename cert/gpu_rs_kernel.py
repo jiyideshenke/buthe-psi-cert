@@ -106,7 +106,8 @@ def main():
     ap.add_argument("--batch", type=int, default=64)
     args = ap.parse_args()
     dev = torch.device(args.device)
-    out = {"device": str(dev), "torch": torch.__version__, "batch": args.batch}
+    out = {"device": str(dev), "torch": torch.__version__, "batch": args.batch,
+           "device_count": int(torch.cuda.device_count()) if dev.type == "cuda" else 1}
 
     # --- 1. accuracy vs mpmath -------------------------------------------
     pts = np.geomspace(20.0, 5000.0, 24)
@@ -187,7 +188,8 @@ def main():
             gc["term_evals_per_s_used"] = rate
             gc["seconds_one_gpu"] = gc["term_evaluations"] / rate
             gc["hours_one_gpu"] = gc["seconds_one_gpu"] / 3600.0
-            gc["hours_8_gpus"] = gc["hours_one_gpu"] / 8.0
+            gc["hours_if_8_gpus_were_available"] = gc["hours_one_gpu"] / 8.0
+            gc["note"] = "hours are for the single visible GPU of this instance"
             gc["zeros_below_T"] = (T / TWO_PI) * math.log(T / TWO_PI) - T / TWO_PI
         cost["T=%g" % T] = gc
     out["gram_scan_cost"] = cost
