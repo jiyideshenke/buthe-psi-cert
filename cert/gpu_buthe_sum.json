@@ -1,0 +1,48 @@
+{
+ "device": "cuda",
+ "torch": "2.9.0",
+ "cuda_available": true,
+ "parameters": {
+  "c": 26.0,
+  "eps": 1.7e-08,
+  "x": 36219716654216.0
+ },
+ "implementation_check": {
+  "shard": "part-1-200.npz",
+  "zeros": 200,
+  "max_resid": 6.659445857429336e-22,
+  "median_resid": 1.6525957990860651e-22,
+  "gpu_sum_re": 1848919.661137208,
+  "gpu_sum_im": 1072546.268275118,
+  "mpmath_sum_re": 1848919.661137333,
+  "mpmath_sum_im": 1072546.268275056,
+  "abs_diff": 1.3932125030723202e-07,
+  "rel_diff": 6.517986641064322e-14,
+  "gpu_seconds": 0.11142730712890625,
+  "mpmath_seconds": 0.06135702133178711
+ },
+ "throughput": [
+  {
+   "zeros": 100000,
+   "seconds": 0.0016126632690429688,
+   "zeros_per_second": 62009225.310467176
+  },
+  {
+   "zeros": 1000000,
+   "seconds": 0.002299785614013672,
+   "zeros_per_second": 434823139.1250259
+  },
+  {
+   "zeros": 4000000,
+   "seconds": 0.009232759475708008,
+   "zeros_per_second": 433239922.5306649
+  }
+ ],
+ "full_scale": {
+  "T": 100000000000.0,
+  "zeros_up_to_T": 357948363083.9429,
+  "zeros_per_second": 434823139.1250259,
+  "seconds_for_all_zeros": 823.2044959801943,
+  "hours_for_all_zeros": 0.22866791555005397
+ }
+}

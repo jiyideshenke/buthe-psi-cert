@@ -31,6 +31,8 @@
 | `cert/buthe_correction_term.py` | **本仓库自产证书**：认证 (6.11) 校正项的数值界 0.0116 |
 | `cert/verify_table1.py` + `cert/buthe_table1_verification.json` | **已发表表 1 的机器核对**：逐行比对 Lean 表与论文 PDF（VERDICT: MATCH） |
 | `cert/buthe_table1.csv` / `cert/buthe_table2.csv` | 论文表 1（ψ 界）/ 表 2（π\* 界）的机读转录 |
+| `cert/gpu_buthe_sum.py` + `cert/gpu_buthe_sum.json` | **GPU 显式公式求和核**（torch complex128）：对已验证的 200 个零点做 GPU↔mpmath 比对（相对偏差 **6.5×10⁻¹⁴**），并测得 **4.35×10⁸ 零点/秒** ⇒ T=10¹¹ 的求和阶段 **≈823 s** |
+| `cert/part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上面的比对复现 |
 | `cert/zeros_shard.py` / `validate_shard.py` / `reduce_shards.py` / `run_shard.slurm` | ζ 临界线零点分片生产、预言机校验、归约与 Slurm 作业模板 |
 | `docs/discussion-8060.md` | 哥德巴赫猜想研究台讨论贴 #8060 的同步稿 |
 
@@ -110,6 +112,11 @@ python3 cert/reduce_shards.py zeros zeros/merged.npz
   **没有**实现 Büthe §3–§5 的显式公式方法（平滑核 ℓ_{c,ε}、Odlyzko–Schönage 多点求值、
   插值定理），因此还不能自产 (1.5)。
 - ❌ Büthe 的 1.95 / 0.05 常数未复现（需分段取用与论文 (5.4)/(5.5) 的细节）。
+- ✅ **但瓶颈已经定位清楚**（AX 8 卡实测）：显式公式的**逐零点求和阶段**在 GPU 上只要
+  ≈823 s（4.35×10⁸ 零点/秒，float64 complex128，相对偏差 6.5×10⁻¹⁴）；
+  真正的瓶颈是**产生并认证 T = 10¹¹ 以下的 3.58×10¹⁰ 个零点**（论文用 Odlyzko–Schönage
+  多点求值；本工作区的 mpmath 定位器按 165 s/零点 外推需约 2×10⁸ 核时）。
+  ⇒ 下一步应集中在**零点的快速产生与严格认证**，而不是继续加 GPU。
 
 ## 许可
 
