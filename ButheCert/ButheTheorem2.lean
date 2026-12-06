@@ -7,7 +7,7 @@ This file (Lean 4 + Mathlib only, no other dependencies) formalises the analytic
 transfer of
 
 > J. Büthe, *An analytic method for bounding ψ(x)*, Math. Comp. 87 (2018), 1991-2009,
-> DOI 10.1090/mcom/3264, arXiv:1511.02032v1,
+> DOI 10.1090/mcom/3264, arXiv:1511.02032v2 (= the published version),
 
 and derives the finite-range statement
 
