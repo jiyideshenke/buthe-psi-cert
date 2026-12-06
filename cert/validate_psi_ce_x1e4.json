@@ -1,0 +1,26 @@
+{
+  "zeros": "part-1-200.npz",
+  "rows": [
+    {
+      "x": 10000.0,
+      "c": 9.605170185988092,
+      "eps": 0.03494005087826986,
+      "T": 274.90429877884924,
+      "zeros_used": 122,
+      "psi_exact": 10013.39669326311,
+      "psi_ce_from_zeros": 10020.999304946823,
+      "psi_ce_from_primes": 9935.358865793301,
+      "M_sum": -306.4873404646947,
+      "explicit_formula_error": 85.6404391535217,
+      "tail_bound": 6.141426197214079,
+      "identity_residual": -314.0899521484076,
+      "identity_residual_over_psi": -0.031366973842125265,
+      "prime_powers_in_window": 79,
+      "m_diag_max_abs_D_minus_M_over_m": 9.175644764309114,
+      "m_diag_sum_D": 7.4716173591495005,
+      "m_diag_sum_M_over_m": -306.4873404646947
+    }
+  ],
+  "max_explicit_formula_error": 85.6404391535217,
+  "max_identity_residual": 314.0899521484076
+}

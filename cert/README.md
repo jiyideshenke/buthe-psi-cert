@@ -131,10 +131,14 @@ T=10⁶、t≥10⁴ 段实测：找到 1 735 959 个零点，**位置误差 max 
 
 `Psi(u) = cos(pi(u^2/2-u-1/8))/cos(pi u)` 在 `u = k+1/2` 处分子分母**同时**为零
 （代入得分子相位 `(k^2-k)/2-1/2`，对每个整数 k 都是半整数），故所有表观极点可去。
-实测（mpmath，40 dps）：`Psi(1/2)=Psi(3/2)=0.5`、`Psi'(1/2)=-0.5`、`Psi''(1/2)=1.2333`、
-`Psi^{(3)}(1/2)=-1.2337`、`Psi^{(9)}(1/2)=-1784.56`、`Psi^{(11)}(1/2)=-2.0257e5`。
+实测（**轮廓法**，40 dps，见 cert/calibration/psi_derivs_at_singularity.py 的三路对照）：
+`Psi(1/2)=Psi(3/2)=0.5`、`Psi'(1/2)=-0.5`、`Psi''(1/2)=1.2337005501361698`、
+`Psi^{(3)}(1/2)=-1.2337005501361698`、`Psi^{(5)}(1/2)=17.5712647814940522`、
+`Psi^{(7)}(1/2)=348.5526248340876485`、`Psi^{(9)}(1/2)=-1784.5561668662492`、
+`Psi^{(10)}(1/2)=29190.1484015644551`、`Psi^{(11)}(1/2)=-202565.1066728637221`。
 
-数值失效的根源：`mpmath.diff(Psi, 1/2, 2)` 返回 **−1.99e87**（真值 1.2333）——
+数值失效的根源：**偶数阶**上 `mpmath.diff(Psi, 1/2, 2)` 返回 **−1.47e107**（真值 1.2337），
+`diff(Psi,1/2,10)` 给 −8.59e537；奇数阶则与轮廓法吻合到 1e-13。
 这正是旧表必须加掩码、且掩码边界造成 1e-5 级误差的原因。
 
 ### 轮廓（Cauchy）导数法
@@ -161,3 +165,71 @@ T=10⁶、t≥10⁴ 段实测：找到 1 735 959 个零点，**位置误差 max 
 **仍缺**：cron 要求的 Edwards 连分数形式未实现——Edwards (2005) Math. Comp. 74 原文在可达源中
 不可得（AMS 付费墙；已检索 web、Hiary 论文 arXiv:0711.5005、本地 O'Sullivan 与 Arias de Reyna 全文），
 本仓库不把自建公式冒称为 Edwards。
+
+---
+
+## 前 200 个零点的标定（2026-12-06 夜，本轮新增）
+
+参照 = 本仓库自写的 Euler–Maclaurin（cert/mp_em.py，40 dps），与 mpmath 自家 ζ 交叉校验。
+
+| 量 | 实测 | 判据 | 结论 |
+|---|---|---|---|
+| 精确零点处的残差 absZ(gamma_n) | max **1.47e-38**，median 1.83e-39 | ≤ 1e-18 | ✅ 超出 20 个数量级 |
+| 定位误差（我们的二分位置 vs 40 位参考） | max **5.68e-14**，median 7.11e-15 | < 1e-9 | ✅ 满足 |
+| 与 mpmath 自家 ζ 的一致性 | **4.60e-31** | 交叉校验 | ✅ |
+| 生产双精度内核（float64 输入）在同一点的残差 | max 1.32e-13，median 2.11e-14 | — | 这是**输入表示**的地板（float64 的 gamma 舍入 × absZ'），不是内核误差 |
+
+| 文件 | 内容 |
+|---|---|
+| calibrate_200.py / calibrate_200.json | 扫描 + 二分 + Newton 精化，逐零点的残差与定位误差 |
+| calibration/zero_residual_attribution.py / .json | 把残差归因到「零点精度 vs 内核误差」 |
+| calibration/em_ref_test.py | Euler–Maclaurin 参照与 mpmath 的逐点比对（3.7e-35） |
+| calibration/psi_derivs_at_singularity.py / psi_singularity.json | Ψ 在可去奇点处的三路对照（轮廓 / 拟合 / mp.diff） |
+| calibration/eta_norm_test.py、calibration/phi_micro_test.py | Logan 核归一化：积分 eta = 1、(exp·eta) = lambda·exp(t/2)、phi(t) = exp(t/2)（1e-16） |
+
+---
+
+## 自产 Büthe 方法：psi_{c,eps} 显式公式（2026-12-06 夜，本轮新增）
+
+出处：**arXiv:1410.7015** —— J. Büthe, "Estimating pi(x) and related functions under partial RH
+assumptions", Math. Comp. 85 (2016)；本仓库只引用公式，不收录原文。需要的定义（逐字）：
+
+    ell_{c,eps}(xi) = c/sinh(c) * sin(sqrt((xi eps)^2-c^2))/sqrt((xi eps)^2-c^2)
+    eta_{c,eps}(t) = chi*_{[-eps,eps]}(t) * c/(2 eps sinh c) * I_0(c sqrt(1-(t/eps)^2))
+    lambda_{c,eps} = ell_{c,eps}(i/2)
+    psi_{c,eps}(x) = sum_{p^m} (log p / p^{m/2}) phi_{x,c,eps}(m log p)
+    psi_{c,eps}(x) = x - sum_rho a_{c,eps}(rho)(x^rho-1)/rho + C_1 - (1/2)log(1-x^{-2}) + Θ(8 eps |log eps|)
+    a_{c,eps}(rho) = ell_{c,eps}(rho/i - 1/(2i))/lambda_{c,eps},   C_1 = -gamma/2 - 1 - log(pi)/2
+
+Büthe 的参数 c = log(x)/2 + 5、eps = log(x)^{3/2}/(8 sqrt(x)) ⇒ 需要的零点高度
+T = c/eps ≈ 4 sqrt(x)/log(x)；x=10^19 ⇒ T ≈ 6.8e11（与论文自述的 10^11 同量级）。
+
+| 文件 | 内容 | 状态 |
+|---|---|---|
+| buthe_psi_ce.py | ell / eta / lambda / phi / M_{x,c,eps} / 由零点算 psi_{c,eps} / Büthe 参数 | ✅ 公式逐字取自 arXiv:1410.7015 |
+| gram_em_scan.py | t<1e4 的零点生产（双精度 Euler–Maclaurin 分支） | ✅ |
+| build_zero_list.py | 合并两个分支的零点表，并与已验证分片 part-1-200.npz 对拍 | ✅ |
+| validate_psi_ce.py / validate_psi_ce_x1e4.json | 三路对拍：精确 psi(x) / 由素数定义的 psi_{c,eps} / 由零点的显式公式 | ⚠ **未闭合**：x=1e4 处零点侧 10021.0、素数侧 9935.4，差 85，而尾项界只有 6.1 ⇒ 原因待查 |
+| gb_6e4_rs.json / gb_6e4_rs_zeros.npy | 零点表 [1e4, 6e4]（Riemann–Siegel 分支，67 795 个） | ✅ |
+
+### 本轮抓到的 5 个自身 bug（全部已修，逐一列明以便复现）
+
+1. 轮廓导数漏了 1/r^k（k=0 通过、k≥3 偏差恰好等于 r^k）；
+2. Euler–Maclaurin 参照里 Bernoulli 下标传错（B_2k 传成 B_4k）⇒ 参照误差 2.8e-3，修后 3.7e-35；
+3. eta 在 abs(t)=eps 处有跳变 ⇒ 求积必须拆在核支撑端点（否则 mpmath.quad 返回 0 或错值）；
+4. psi_{c,eps} 的素数项权应是 log **p**（底素数）而不是 log(p^m)；
+5. Newton 步漏了 dzeta/dt = i·zeta'(s) 的 i ⇒ 迭代其实没在收敛，残差停在 3.07e-13，修后 1.47e-38。
+
+### 一条踩过的坑：Riemann–Siegel 分支在 t ≲ 1e4 无效
+
+用生产扫描器（gpu_gram_block.py）从 t=14 扫零点，得到的零点与 mpmath 相差最多 **10.9**
+⇒ 生产扫描器必须带 --t-min 1e4；低于 1e4 的零点走 gram_em_scan.py（Euler–Maclaurin 分支）。
+该次扫描的产物已移到 legacy-unverified/（gb_6e4.json、gb_6e4_zeros.npy，**不可用**）。
+
+### 仍未闭合（如实标注）
+
+- psi_{c,eps} 三路对拍差 85（见上表），原因未定位；
+- Edwards (2005) 的 Θ(p)/F(p) 连分数未实现；
+- 四系数 HL 级数在 u≲1e4 的截断（需 C_4、C_5 的一般公式）；
+- T=1e8 的生产级 Gram 扫描仍在 AX 卡上运行，未出结果；
+- Lean 形式化仍是**条件式**（(1.5)/(1.6)/(1.7) 与表 1 作为假设参数）。

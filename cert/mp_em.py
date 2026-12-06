@@ -20,6 +20,20 @@ Usage:
 import math
 
 
+_BERNOULLI_CACHE = {}
+
+
+def _bernoulli(k, dps):
+    """Cached Bernoulli numbers (mp.bernoulli is expensive and dominates the
+    cost of zeta_em_mp when it is called inside Newton iterations)."""
+    import mpmath as mp
+    key = (2 * k, dps)
+    if key not in _BERNOULLI_CACHE:
+        mp.mp.dps = dps
+        _BERNOULLI_CACHE[key] = mp.bernoulli(2 * k)
+    return _BERNOULLI_CACHE[key]
+
+
 def zeta_em_mp(s, N=None, dps=40, K=12):
     """zeta(s) by Euler-Maclaurin with N terms and K Bernoulli corrections."""
     import mpmath as mp
@@ -31,7 +45,7 @@ def zeta_em_mp(s, N=None, dps=40, K=12):
     total += mp.power(N, 1 - s) / (s - 1)
     total += mp.power(N, -s) / 2
     for k in range(1, K + 1):
-        B = mp.bernoulli(2 * k)
+        B = _bernoulli(k, dps)
         rf = mp.mpf(1)
         for j in range(2 * k - 1):
             rf *= (s + j)

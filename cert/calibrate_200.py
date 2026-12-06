@@ -49,7 +49,7 @@ def scan_brackets(t0, t1, step):
     return out
 
 
-def bisect_zero(lo, hi, iters=70):
+def bisect_zero(lo, hi, iters=45):
     """Bisection on the production kernel (float64 precision)."""
     flo = em_dd.Z_em_dd(lo)
     for _ in range(iters):
@@ -65,26 +65,38 @@ def bisect_zero(lo, hi, iters=70):
 
 
 def refine_zero(g, dps=40, iters=8):
-    """Newton refinement of a zero with the Euler-Maclaurin reference."""
+    """Newton refinement of a zero with the Euler-Maclaurin reference.
+
+    Guarded: the Newton step is rejected if it would leave the positive
+    half line or if it does not decrease |Z|, and the best iterate seen is
+    returned.
+    """
     import mpmath as mp
     mp.mp.dps = dps
     g = mp.mpf(g)
+    best_g, best_val = g, None
     for _ in range(iters):
         s = mp.mpc(mp.mpf(1) / 2, g)
         z = mp_em.zeta_em_mp(s, dps=dps)
         th = mp_em.theta_mp(g, dps)
         ez = mp.e ** (mp.j * th) * z
         val = mp.re(ez)
+        if best_val is None or abs(val) < abs(best_val):
+            best_g, best_val = g, val
         thp = mp.mpf(1) / 2 * mp.log(g / (2 * mp.pi)) + 1 / (24 * g)
-        zp = mp.diff(mp_em.zeta_em_mp, s)
-        der = mp.re(mp.e ** (mp.j * th) * (mp.j * thp * z + zp))
+        zp = mp.zeta(s, derivative=1)
+        # d/dt zeta(1/2+it) = i * zeta'(s), hence the factor i below
+        der = mp.re(mp.e ** (mp.j * th) * mp.j * (thp * z + zp))
         if der == 0:
             break
         step = val / der
-        g = g - step
+        gnew = g - step
+        if gnew <= 0 or abs(gnew - g) > 1:
+            break
+        g = gnew
         if abs(step) < mp.mpf(10) ** (-dps + 3):
             break
-    return g
+    return best_g
 
 
 def main():
@@ -93,8 +105,11 @@ def main():
     ap.add_argument("--dps", type=int, default=40)
     ap.add_argument("--t-max", type=float, default=400.0)
     ap.add_argument("--step", type=float, default=0.05)
+    ap.add_argument("--iters", type=int, default=45)
+    ap.add_argument("--every", type=int, default=10)
     ap.add_argument("--out", default="calibrate_200.json")
     args = ap.parse_args()
+    import mpmath as mp
 
     t0 = time.time()
     brackets = scan_brackets(14.0, args.t_max, args.step)
@@ -104,11 +119,14 @@ def main():
 
     rows = []
     for i, (lo, hi) in enumerate(brackets):
-        g_loc = bisect_zero(lo, hi)
+      try:
+        g_loc = bisect_zero(lo, hi, iters=args.iters)
         g_ref = refine_zero(g_loc, dps=args.dps)
         z_alg = mp_em.Z_em_mp(g_ref, dps=args.dps)
         z_gen = mp_em.Z_zeta_mp(g_ref, dps=args.dps)
         gf = float(g_ref)
+        if not (gf > 0):
+            gf = g_loc
         z_dd = em_dd.Z_em_dd(gf)
         rows.append({"n": i + 1,
                      "gamma_ref": mp.nstr(g_ref, 30),
@@ -118,8 +136,10 @@ def main():
                      "absZ_gen_40dps": float(abs(z_gen)),
                      "absZ_dd_float64_in": abs(z_dd),
                      "Z_alg_minus_gen": float(abs(z_alg - z_gen))})
-        if (i + 1) % 25 == 0:
+        if (i + 1) % args.every == 0:
             print("  %d zeros done (%.1fs)" % (i + 1, time.time() - t0), flush=True)
+      except Exception as exc:
+        print("  zero %d failed: %r" % (i + 1, exc), flush=True)
 
     out = {"n": len(rows), "dps": args.dps, "seconds": time.time() - t0, "rows": rows}
     for key in ("loc_error", "absZ_alg_40dps", "absZ_gen_40dps",

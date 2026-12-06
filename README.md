@@ -38,6 +38,11 @@
 | `cert/part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上面的比对复现 |
 | `cert/zeros_shard.py` / `validate_shard.py` / `reduce_shards.py` / `run_shard.slurm` | ζ 临界线零点分片生产、预言机校验、归约与 Slurm 作业模板 |
 | `cert/hl_contour.py` + `cert/hl_contour_table.json` | **无掩码 Hardy–Littlewood 系数表**：Ψ 的轮廓（Cauchy）导数 ⇒ 全网格一致，masked = 0/1025 | ✅ 与 mp.diff 交叉校验 max 9.34e-30 |
+| `cert/mp_em.py` | **独立的 Euler–Maclaurin 参照**（mpmath 任意精度），用于给内核误差定标 | ✅ 与 mpmath 自家 ζ 吻合到 4.6e-31 |
+| `cert/kernel_worst_case.py` + `.json` | 生产高度段（t≈1e4…1e7）按 p 的最坏误差实测（旧掩码表 vs 新轮廓表） | ✅ 最坏 4.79e-7 → **1.20e-8**（40×） |
+| `cert/calibrate_200.py` + `.json` | **前 200 个零点的标定**（40 dps 参照）：残差、定位误差、与 mpmath 的一致性 | ✅ 残差 max **1.47e-38**；定位误差 max **5.68e-14** |
+| `cert/buthe_psi_ce.py` + `gram_em_scan.py` + `build_zero_list.py` + `validate_psi_ce.py` | **自产 Büthe 方法**：Logan 核 ℓ_{c,ε}、η_{c,ε}、λ_{c,ε}、ψ_{c,ε}、M_{x,c,ε} 与显式公式（公式逐字取自 **arXiv:1410.7015**） | ⚠ 已实现，三路对拍尚未闭合（差 85） |
+| `cert/hl_contour.py` + `cert/hl_contour_table.json` | **无掩码 Hardy–Littlewood 系数表**：Ψ 的轮廓（Cauchy）导数 ⇒ 全网格一致，masked = 0/1025 | ✅ 与 mp.diff 交叉校验 max 9.34e-30 |
 | `cert/mp_em.py` | **独立的 Euler–Maclaurin 参照**（mpmath 任意精度），用于给内核误差定标 | ✅ |
 | `cert/kernel_worst_case.py` + `.json` / `cert/kernel_vs_em_ref.py` + `.json` | 生产高度段（t≈1e4…1e7）按 p 的最坏误差实测（旧掩码表 vs 新轮廓表） | ✅ 最坏 4.79e-7 → **1.20e-8**（40×） |
 | `docs/buthe-1-7-spec.md` | (1.7) 的**实现记录与 Lean 坑清单**（已实现；保留作复用参考） |
@@ -122,6 +127,13 @@ python3 cert/buthe_correction_term.py cert/buthe_correction_term.json
 # 已发表表 1 的机器核对（与 Lean 数据逐行比对）
 python3 cert/verify_table1.py
 
+# 内核误差定标（独立 Euler–Maclaurin 参照）
+python3 cert/kernel_worst_case.py --tables cert/hl_closed_table.json cert/hl_contour_table.json \
+    --out cert/kernel_worst_case.json
+
+# 前 200 个零点标定（残差 / 定位误差）
+python3 cert/calibrate_200.py --n 200 --dps 40 --out cert/calibrate_200.json
+
 # ζ 零点分片（单机或 Slurm）
 python3 cert/zeros_shard.py --lo 1 --hi 200 --dps 25 --out zeros/part-1-200.npz
 python3 cert/validate_shard.py zeros/part-1-200.npz 1 200
@@ -133,15 +145,22 @@ python3 cert/reduce_shards.py zeros zeros/merged.npz
 - ✅ 目标定理在 Lean 中**已证明**且公理足迹干净（输入是三个引用型假设）。
 - ✅ 已发表的 Büthe 表 1（31 行）已进入 Lean 包并**与论文逐行核对一致**；三个尾块模块
   给出 [10^12, 10^19] 的 **24 行尾界**归约（对应研究台讨论贴 #8060 §1 的缺口）。
-- ⚠️ ψ 界 (1.5) 在 [10^6, 10^19] 上是**引用** Büthe 的计算；本仓库实现了零点的生产与校验，
-  **没有**实现 Büthe §3–§5 的显式公式方法（平滑核 ℓ_{c,ε}、Odlyzko–Schönage 多点求值、
-  插值定理），因此还不能自产 (1.5)。
+- ⚠️ ψ 界 (1.5) 在 [10^6, 10^19] 上仍是**引用** Büthe 的计算；但**方法本体已经落地**：
+  平滑核 ℓ_{c,ε}、η_{c,ε}、λ_{c,ε}、ψ_{c,ε}、M_{x,c,ε} 与显式公式已按 **arXiv:1410.7015** 的
+  逐字定义实现（cert/buthe_psi_ce.py），零点生产与认证的前端也已就绪；
+  **仍未完成**：三路对拍尚未闭合（差 85）、Odlyzko–Schönage 多点求值与插值定理（论文 §3–§5）未实现、
+  T=10^11 的零点表尚未产生 ⇒ 因此 (1.5) 仍不能自产。
 - ❌ Büthe 的 1.95 / 0.05 常数未复现（需分段取用与论文 (5.4)/(5.5) 的细节）。
 - ✅ **但瓶颈已经定位清楚**（AX 8 卡实测）：显式公式的**逐零点求和阶段**在 GPU 上只要
   ≈823 s（4.35×10⁸ 零点/秒，float64 complex128，相对偏差 6.5×10⁻¹⁴）；
   真正的瓶颈是**产生并认证 T = 10¹¹ 以下的 3.58×10¹⁰ 个零点**（论文用 Odlyzko–Schönage
   多点求值；本工作区的 mpmath 定位器按 165 s/零点 外推需约 2×10⁸ 核时）。
   ⇒ 下一步应集中在**零点的快速产生与严格认证**，而不是继续加 GPU。
+- ✅ **零点生产与内核的前端已就绪并实测**（2026-12-06 夜）：
+  双精度 Euler–Maclaurin 分支（t<1e4）+ Riemann–Siegel 分支 + 无掩码 HL 修正；
+  前 200 个零点的残差 ≤ **1.47e-38**、定位误差 ≤ **5.68e-14**（40 dps 参照），
+  生产高度段的最坏 Z 误差 **1.20e-8**（原掩码表 4.79e-7）。
+  ⚠️ 生产扫描器必须带 `--t-min 1e4`（RS 主和在 t≲1e4 无效，见 legacy-unverified/）。
 
 ## 许可
 
