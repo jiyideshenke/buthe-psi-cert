@@ -25,3 +25,5 @@ extra trusted axiom.
 #print axioms ButheCert.transfer_upper_at
 #print axioms ButheCert.coef_ineq
 #print axioms ButheCert.u_four
+#print axioms ButheCert.buthe_1_7
+#print axioms ButheCert.transfer_lower_at

@@ -26,7 +26,7 @@
 | `ButheCert/ButheTheorem2.lean` | **核心 Lean 开发**：Büthe §6.1 引理 1（(6.4)/(6.5)）的形式化 + 目标定理的证明 |
 | `ButheCert/ButheTable1.lean` | **已发表的 Büthe 表 1**（31 行 ψ 界）+ 闭事实（有序、倍增链、覆盖 [10^10,10^19]）+ 夹逼推理 |
 | `ButheCert/ButheTail11.lean` / `ButheTail5e11.lean` / `ButheTail1e12.lean` | 尾块归约：低段已验证后剩余的 28 / 26 / **24** 行尾界 |
-| `ButheCert/ButheConstants.lean` | **Büthe 自己的常数 (1.6)**：`x − θ(x) ≤ 1.95·√x`（10^12 ≤ x ≤ 10^19），按已发表版 §6.1 引理 1 的分段取用（ψ 界 ±0.88 / ±0.94 + 校正项 0.0112 / 0.0075） |
+| `ButheCert/ButheConstants.lean` | **Büthe 自己的常数 (1.6) 与 (1.7)**：`x − θ(x) ≤ 1.95·√x` 与 `x − θ(x) > 0.05·√x`（10^12 ≤ x ≤ 10^19），按已发表版 §6.1 引理 1 的分段取用（ψ 界 ±0.88 / ±0.94 + 校正项 0.0112 / 0.0075） |
 | `ButheCert/AxiomsCheck.lean` | `#print axioms` 公理足迹审计（应只有 propext / Classical.choice / Quot.sound） |
 | `ButheCert.lean` | 包根模块 |
 | `cert/buthe_correction_term.py` | **本仓库自产证书**：认证 (6.11) 校正项的数值界 0.0116 |
@@ -35,7 +35,7 @@
 | `cert/gpu_buthe_sum.py` + `cert/gpu_buthe_sum.json` | **GPU 显式公式求和核**（torch complex128）：对已验证的 200 个零点做 GPU↔mpmath 比对（相对偏差 **6.5×10⁻¹⁴**），并测得 **4.35×10⁸ 零点/秒** ⇒ T=10¹¹ 的求和阶段 **≈823 s** |
 | `cert/part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上面的比对复现 |
 | `cert/zeros_shard.py` / `validate_shard.py` / `reduce_shards.py` / `run_shard.slurm` | ζ 临界线零点分片生产、预言机校验、归约与 Slurm 作业模板 |
-| `docs/buthe-1-7-spec.md` | (1.7)（`x − θ(x) > 0.05√x`）的**精确剩余规格**（已发表版 (6.5) 多出的 `c·x^(−3/8)` 项） |
+| `docs/buthe-1-7-spec.md` | (1.7) 的**实现记录与 Lean 坑清单**（已实现；保留作复用参考） |
 | `docs/discussion-8060.md` | 哥德巴赫猜想研究台讨论贴 #8060 的同步稿 |
 
 ## 证明结构
@@ -85,9 +85,9 @@
 `cert/buthe_correction_term.py` 认证（60 dps，2001 点采样：0.01113013516644239860… ≤ 0.0112、
 0.00604739611299816371… ≤ 0.0075）。
 
-**(1.7)**（`x − θ(x) > 0.05√x`）的剩余步骤已写成精确规格：`docs/buthe-1-7-spec.md`
-（已发表版 (6.5) 比 arXiv v1 多一项 `c·x^(−3/8)`，需要再补一个有理上界；
-按该规格两段的下界分别为 0.1181192 与 0.0590291，均 > 0.05 ✓）。
+**(1.7)**（`x − θ(x) > 0.05√x`）**也已形式化 ✓**：按已发表版 (6.5)（比 arXiv v1 多一项 `c·x^(−3/8)`），
+两段的下界为 **0.11724**（段 B）与 **0.05856**（段 C），均 > 0.05；
+实现记录与 Lean 踩坑清单见 `docs/buthe-1-7-spec.md`。
 
 **版本说明**：本仓库引用的常量出自 **arXiv:1511.02032v2 = Math. Comp. 87 (2018) 的已发表版**
 （1.5)–(1.9) 为 0.94 / 1.95 / 0.05；论文自述 v1 的引理 1 有审稿人指出的错误，**不可使用 v1**。

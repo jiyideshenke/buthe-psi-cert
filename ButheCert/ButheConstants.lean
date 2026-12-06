@@ -181,7 +181,7 @@ theorem buthe_1_6
         have h := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 32000000000000)
         nlinarith [h]
       linarith
-    have hpsiX := hpsi88 x (by linarith [hx]) hsplit
+    have hpsiX := hpsi88 x (by nlinarith [hx]) hsplit
     have hpsiS := hpsi88 (Real.sqrt x) hsqrt_ge2 hsqrt_le
     have hlow := hthetaLowerB x hx hsplit
     have h := transfer_upper_at (88 / 100) ((88 / 100) / 1000) (112 / 10000) 1000 hx0
@@ -202,7 +202,7 @@ theorem buthe_1_6
         have h := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (10 : ℝ) ^ 19)
         nlinarith [h]
       linarith
-    have hpsiX := hpsi94 x (by linarith [hx]) hx19
+    have hpsiX := hpsi94 x (by nlinarith [hx]) hx19
     have hpsiS := hpsi94 (Real.sqrt x) hsqrt_ge2 hsqrt_le
     have hlow := hthetaLowerC x hx hx19
     have h := transfer_upper_at (94 / 100) ((94 / 100) / 2000) (75 / 10000) 2000 hx0
@@ -215,4 +215,189 @@ theorem buthe_1_6
       _ ≤ (195 / 100 : ℝ) * Real.sqrt x :=
           mul_le_mul_of_nonneg_right hnum hnonneg
 
+/-! ### Büthe's lower bound (1.7) -/
+
+/-- The transfer of Büthe's Lemma 1, (6.5), at one point.
+
+The published (6.5) is  (x − θ(x))/√x ≥ c + 1 − (C+1)·x^(−1/4) + c·x^(−3/8);  with c = −C
+this is  1 − C − (C+1)·x^(−1/4) − C·x^(−3/8).
+
+The analytic input is now the *other* direction of Büthe's (6.10),
+
+    θ(x) ≤ ψ(x) − ψ(√x) + ψ(x^(1/4)),
+
+so ψ is needed at x, at √x and at u := x^(1/4);  with w := x^(1/8) we get
+ψ(u) = u − R_psi(u)·w.  L is 1/xmin (a separate parameter so that no inequality
+carries a division). -/
+theorem transfer_lower_at
+    (C L xmin : ℝ) {x : ℝ} (hx0 : 0 < x) (hx1 : 1 ≤ x)
+    (hpsiX : -(C) ≤ Rpsi x ∧ Rpsi x ≤ C)
+    (hpsiS : -(C) ≤ Rpsi (Real.sqrt x) ∧ Rpsi (Real.sqrt x) ≤ C)
+    (hpsiU : -(C) ≤ Rpsi (Real.sqrt (Real.sqrt x))
+      ∧ Rpsi (Real.sqrt (Real.sqrt x)) ≤ C)
+    (hthetaUpper : Chebyshev.theta x ≤ Chebyshev.psi x - Chebyshev.psi (Real.sqrt x)
+        + Chebyshev.psi (Real.sqrt (Real.sqrt x)))
+    (hu : xmin ≤ Real.sqrt (Real.sqrt x)) (hxmin0 : 0 < xmin) (hL : L = 1 / xmin) :
+    Real.sqrt x - C * Real.sqrt x - L * Real.sqrt x - 2 * C * L * Real.sqrt x
+      ≤ x - Chebyshev.theta x := by
+  have hsqrtpos : 0 < Real.sqrt x := Real.sqrt_pos.2 hx0
+  have hupos : 0 < Real.sqrt (Real.sqrt x) := Real.sqrt_pos.2 hsqrtpos
+  have hwpos : 0 < Real.sqrt (Real.sqrt (Real.sqrt x)) := Real.sqrt_pos.2 hupos
+  have hC : 0 ≤ C := by linarith [hpsiX.1, hpsiX.2]
+  -- the three ψ-identities
+  have hψt : x - Chebyshev.psi x = Rpsi x * Real.sqrt x := by
+    have h : (x - Chebyshev.psi x) / Real.sqrt x = Rpsi x := rfl
+    rw [div_eq_iff (ne_of_gt hsqrtpos)] at h
+    linarith
+  have hψs : Real.sqrt x - Chebyshev.psi (Real.sqrt x) =
+      Rpsi (Real.sqrt x) * Real.sqrt (Real.sqrt x) := by
+    have h : (Real.sqrt x - Chebyshev.psi (Real.sqrt x)) / Real.sqrt (Real.sqrt x)
+        = Rpsi (Real.sqrt x) := rfl
+    rw [div_eq_iff (ne_of_gt hupos)] at h
+    linarith
+  have hψu : Real.sqrt (Real.sqrt x) - Chebyshev.psi (Real.sqrt (Real.sqrt x)) =
+      Rpsi (Real.sqrt (Real.sqrt x)) * Real.sqrt (Real.sqrt (Real.sqrt x)) := by
+    have h : (Real.sqrt (Real.sqrt x) - Chebyshev.psi (Real.sqrt (Real.sqrt x)))
+        / Real.sqrt (Real.sqrt (Real.sqrt x)) = Rpsi (Real.sqrt (Real.sqrt x)) := rfl
+    rw [div_eq_iff (ne_of_gt hwpos)] at h
+    linarith
+  -- u ≥ xmin gives u ≤ L·√x
+  have h1 : xmin * Real.sqrt (Real.sqrt x) ≤ Real.sqrt x := by
+    have hsq : (Real.sqrt (Real.sqrt x)) ^ 2 = Real.sqrt x := by
+      simpa only [pow_two] using Real.sq_sqrt (Real.sqrt_nonneg x)
+    nlinarith [hsq]
+  have h2 : Real.sqrt (Real.sqrt x) ≤ Real.sqrt x / xmin := by
+    have h3 : Real.sqrt (Real.sqrt x) * xmin ≤ Real.sqrt x := by
+      simpa [mul_comm] using h1
+    exact (le_div_iff₀ hxmin0).mpr h3
+  have hUbound : Real.sqrt (Real.sqrt x) ≤ L * Real.sqrt x := by
+    have heq : L * Real.sqrt x = Real.sqrt x / xmin := by
+      rw [hL]
+      field_simp [ne_of_gt hxmin0]
+    rw [heq]
+    exact h2
+  -- w ≤ u (w ≥ 1 and w² = u)
+  have hw1 : (1 : ℝ) ≤ Real.sqrt (Real.sqrt (Real.sqrt x)) := by
+    have hu1 : (1 : ℝ) ≤ Real.sqrt x := by
+      have h := Real.sqrt_le_sqrt hx1
+      norm_num at h ⊢
+      exact h
+    have hu2 : (1 : ℝ) ≤ Real.sqrt (Real.sqrt x) := by
+      have h := Real.sqrt_le_sqrt hu1
+      norm_num at h ⊢
+      exact h
+    have h := Real.sqrt_le_sqrt hu2
+    norm_num at h ⊢
+    exact h
+  have hw_le_u : Real.sqrt (Real.sqrt (Real.sqrt x)) ≤ Real.sqrt (Real.sqrt x) := by
+    have hsq : (Real.sqrt (Real.sqrt (Real.sqrt x))) ^ 2 = Real.sqrt (Real.sqrt x) := by
+      simpa only [pow_two] using Real.sq_sqrt (Real.sqrt_nonneg (Real.sqrt x))
+    nlinarith [hsq, hw1]
+  have hWbound : Real.sqrt (Real.sqrt (Real.sqrt x)) ≤ L * Real.sqrt x :=
+    le_trans hw_le_u hUbound
+  -- the four contributions, written in the atom form of the goal
+  have hA : 0 ≤ Rpsi x * Real.sqrt x + C * Real.sqrt x := by
+    have h1 : 0 ≤ (Rpsi x + C) * Real.sqrt x := by
+      exact mul_nonneg (by linarith [hpsiX.1]) (le_of_lt hsqrtpos)
+    nlinarith [h1]
+  have hB : 0 ≤ C * L * Real.sqrt x
+      - Rpsi (Real.sqrt x) * Real.sqrt (Real.sqrt x) := by
+    have h1 : 0 ≤ (C - Rpsi (Real.sqrt x)) * Real.sqrt (Real.sqrt x) := by
+      exact mul_nonneg (by linarith [hpsiS.2]) (le_of_lt hupos)
+    have h2 : C * Real.sqrt (Real.sqrt x) ≤ C * L * Real.sqrt x := by
+      have h := mul_le_mul_of_nonneg_left hUbound hC
+      nlinarith [h]
+    nlinarith [h1, h2]
+  have hU : 0 ≤ L * Real.sqrt x - Real.sqrt (Real.sqrt x) := by
+    nlinarith [hUbound]
+  have hW : 0 ≤ C * L * Real.sqrt x
+      + Rpsi (Real.sqrt (Real.sqrt x)) * Real.sqrt (Real.sqrt (Real.sqrt x)) := by
+    have h1 : 0 ≤ (Rpsi (Real.sqrt (Real.sqrt x)) + C)
+        * Real.sqrt (Real.sqrt (Real.sqrt x)) := by
+      exact mul_nonneg (by linarith [hpsiU.1]) (le_of_lt hwpos)
+    have h2 : C * Real.sqrt (Real.sqrt (Real.sqrt x)) ≤ C * L * Real.sqrt x := by
+      have h := mul_le_mul_of_nonneg_left hWbound hC
+      nlinarith [h]
+    nlinarith [h1, h2]
+  -- the transfer itself
+  have hmain : Rpsi x * Real.sqrt x + Real.sqrt x
+      - Rpsi (Real.sqrt x) * Real.sqrt (Real.sqrt x)
+      - Real.sqrt (Real.sqrt x)
+      + Rpsi (Real.sqrt (Real.sqrt x)) * Real.sqrt (Real.sqrt (Real.sqrt x))
+      ≤ x - Chebyshev.theta x := by nlinarith [hthetaUpper, hψt, hψs, hψu]
+  nlinarith [hA, hB, hU, hW, hmain]
+
+/-- **Büthe (2018), Theorem 2, (1.7):** x − θ(x) > 0.05·√x for 10^12 ≤ x ≤ 10^19. -/
+theorem buthe_1_7
+    (hpsi88 : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ 32000000000000 →
+      -(88 / 100 : ℝ) ≤ Rpsi x ∧ Rpsi x ≤ 88 / 100)
+    (hpsi94 : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ (10 : ℝ) ^ 19 →
+      -(94 / 100 : ℝ) ≤ Rpsi x ∧ Rpsi x ≤ 94 / 100)
+    (hthetaUpper : ∀ x : ℝ, (10 : ℝ) ^ 2 ≤ x → x ≤ (10 : ℝ) ^ 19 →
+      Chebyshev.theta x ≤ Chebyshev.psi x - Chebyshev.psi (Real.sqrt x)
+        + Chebyshev.psi (Real.sqrt (Real.sqrt x)))
+    {x : ℝ} (hx : (10 : ℝ) ^ 12 ≤ x) (hx19 : x ≤ (10 : ℝ) ^ 19) :
+    (1 / 20 : ℝ) * Real.sqrt x < x - Chebyshev.theta x := by
+  have hx0 : (0 : ℝ) < x := by
+    have h : (0 : ℝ) < (10 : ℝ) ^ 12 := by positivity
+    linarith
+  have hsqrtpos : 0 < Real.sqrt x := Real.sqrt_pos.2 hx0
+  have hu4 : (Real.sqrt (Real.sqrt x)) ^ 4 = x := u_four x (le_of_lt hx0)
+  have hpow1000 : (1000 : ℝ) ^ 4 = (10 : ℝ) ^ 12 := by norm_num
+  have hpow2000 : (2000 : ℝ) ^ 4 ≤ (32000000000000 : ℝ) := by norm_num
+  have hsqrt_ge : (10 : ℝ) ^ 6 ≤ Real.sqrt x := by
+    have h1 := Real.sqrt_le_sqrt hx
+    rw [sqrt_ten_pow_12] at h1
+    norm_num at h1
+    linarith
+  have hsqrt_ge2 : (10 : ℝ) ^ 2 ≤ Real.sqrt x := by linarith [hsqrt_ge]
+  by_cases hsplit : x ≤ 32000000000000
+  · have hu : (1000 : ℝ) ≤ Real.sqrt (Real.sqrt x) := by
+      refine u_ge_of_pow (le_of_lt hx0) (by norm_num) ?_
+      nlinarith [hpow1000, hu4, hx]
+    have hsqrt_le : Real.sqrt x ≤ 32000000000000 := by
+      have h1 : Real.sqrt x ≤ Real.sqrt 32000000000000 := Real.sqrt_le_sqrt hsplit
+      have h2 : Real.sqrt 32000000000000 ≤ 32000000000000 := by
+        have h := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 32000000000000)
+        nlinarith [h]
+      linarith
+    have hpsiX := hpsi88 x (by nlinarith [hx]) hsplit
+    have hpsiS := hpsi88 (Real.sqrt x) hsqrt_ge2 hsqrt_le
+    have hu_le : Real.sqrt (Real.sqrt x) ≤ 32000000000000 := by
+      have h := Real.sqrt_le_sqrt hsqrt_le
+      have h2 : Real.sqrt 32000000000000 ≤ 32000000000000 := by
+        have h := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 32000000000000)
+        nlinarith [h]
+      linarith
+    have hpsiU := hpsi88 (Real.sqrt (Real.sqrt x)) (by nlinarith [hu]) hu_le
+    have h := transfer_lower_at (88 / 100) (1 / 1000) 1000 hx0 (by nlinarith [hx])
+      hpsiX hpsiS hpsiU (hthetaUpper x (by nlinarith [hx]) hx19)
+      hu (by norm_num) (by norm_num)
+    have hnum : 0 ≤ (1 - (88 / 100 : ℝ) - 1 / 1000
+        - 2 * (88 / 100) * (1 / 1000)) - 1 / 20 := by norm_num
+    nlinarith
+  · have hu : (2000 : ℝ) ≤ Real.sqrt (Real.sqrt x) := by
+      refine u_ge_of_pow (le_of_lt hx0) (by norm_num) ?_
+      nlinarith [hpow2000, hu4, hsplit]
+    have hsqrt_le : Real.sqrt x ≤ (10 : ℝ) ^ 19 := by
+      have h1 : Real.sqrt x ≤ Real.sqrt ((10 : ℝ) ^ 19) := Real.sqrt_le_sqrt hx19
+      have h2 : Real.sqrt ((10 : ℝ) ^ 19) ≤ (10 : ℝ) ^ 19 := by
+        have h := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (10 : ℝ) ^ 19)
+        nlinarith [h]
+      linarith
+    have hpsiX := hpsi94 x (by nlinarith [hx]) hx19
+    have hpsiS := hpsi94 (Real.sqrt x) hsqrt_ge2 hsqrt_le
+    have hu_le : Real.sqrt (Real.sqrt x) ≤ (10 : ℝ) ^ 19 := by
+      have h := Real.sqrt_le_sqrt hsqrt_le
+      have h2 : Real.sqrt ((10 : ℝ) ^ 19) ≤ (10 : ℝ) ^ 19 := by
+        have hsq := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (10 : ℝ) ^ 19)
+        nlinarith [hsq]
+      linarith
+    have hpsiU := hpsi94 (Real.sqrt (Real.sqrt x)) (by nlinarith [hu]) hu_le
+    have h := transfer_lower_at (94 / 100) (1 / 2000) 2000 hx0 (by nlinarith [hx])
+      hpsiX hpsiS hpsiU (hthetaUpper x (by nlinarith [hx]) hx19)
+      hu (by norm_num) (by norm_num)
+    have hnum : 0 ≤ (1 - (94 / 100 : ℝ) - 1 / 2000
+        - 2 * (94 / 100) * (1 / 2000)) - 1 / 20 := by norm_num
+    nlinarith
 end ButheCert
