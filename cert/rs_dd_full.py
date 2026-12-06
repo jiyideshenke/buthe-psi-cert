@@ -81,8 +81,8 @@ def dd_cos_sin(hi, lo):
             cos_hi, cos_lo = D.dd_add(cos_hi, cos_lo, t_hi, t_lo)
         else:
             cos_hi, cos_lo = D.dd_add(cos_hi, cos_lo, -t_hi, -t_lo)
-    sin_hi = np.zeros_like(r_hi)
-    sin_lo = np.zeros_like(r_hi)
+    sin_hi = r_hi.copy()
+    sin_lo = r_lo.copy()
     pow_hi = r_hi.copy()
     pow_lo = r_lo.copy()
     fac = 1.0
