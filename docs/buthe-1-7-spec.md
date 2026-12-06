@@ -1,7 +1,11 @@
 # Büthe (2018) (1.7) — the remaining formalisation step
 
-**Status:** specified, not yet formalised (the sibling **(1.6) is proved** in
-`ButheCert/ButheConstants.lean`, compiled and axiom-clean).
+**Status:** specified, *not yet* formalised.  (The sibling **(1.6) is proved** in
+`ButheCert/ButheConstants.lean`, compiled, axiom-clean.)
+
+A first implementation attempt was made on 2026-12-06 and reverted (the module must
+never ship half-finished); what follows is the refined specification, including the
+Lean-specific pitfalls that attempt exposed.
 
 ## Goal
 
@@ -10,64 +14,70 @@ ButheCert.buthe_1_7 :
   ∀ x : ℝ, 10^12 ≤ x → x ≤ 10^19 → 0.05·√x < x − Chebyshev.theta x
 ```
 
-## Why the upper bound is easier
+## The analytic input changes
 
-Büthe's published Lemma 1 (paper §6.1, equations (6.3)–(6.5), arXiv:1511.02032**v2**) reads
+The published Lemma 1 (paper §6.1, (6.3)–(6.5), arXiv:1511.02032**v2**) reads
 
-    (6.3)  c ≤ (x − ψ(x))/√x ≤ C                      for x ∈ [a, b]
+    (6.3)  c ≤ (x − ψ(x))/√x ≤ C                                  for x ∈ [a, b]
     (6.4)  (x − θ(x))/√x ≤ C + 1 − c·x^(−1/4) + 1.03883·(x^(1/3) + x^(1/5) + 2 log(x)·x^(1/13))/√x
     (6.5)  (x − θ(x))/√x ≥ c + 1 − (C+1)·x^(−1/4) + c·x^(−3/8)
 
-and the analytic input of the proof is
+with the proof using **both** directions of
 
     ψ(t) − ψ(√t) ≤ θ(t) ≤ ψ(t) − ψ(√t) + ψ(t^(1/4)).
 
-**(6.4)** only needs the upper bound on θ, hence only ψ(√t) — that is what
-`ButheCert.transfer_upper_at` implements, and it yields Büthe's (1.6) with the
-constant **1.95** ✓ (proved).
+* **(6.4)** needs only the *lower* direction ⇒ `ButheCert.transfer_upper_at` ⇒ (1.6) ✓ done.
+* **(6.5)** needs the *upper* direction (the one with the extra `ψ(t^(1/4))`) ⇒ ψ is needed at
+  **three** points: `x`, `√x` and `u := x^(1/4)`.
 
-**(6.5)** needs the *other* direction, θ(t) ≤ ψ(t) − ψ(√t) + ψ(t^(1/4)), and the
-extra `ψ(t^(1/4))` term is what produces the additional `c·x^(−3/8)` in (6.5).
-So the lower bound needs one more numeric estimate than the upper one.
+## The chain to formalise
 
-## The extra numeric step that is missing
-
-With `u = x^(1/4)` and `w = x^(1/8)` (so `u^4 = x`, `w^2 = u`), the (6.5) chain is
+With `v = √x`, `u = √(√x) = x^(1/4)`, `w = √u = x^(1/8)`:
 
     x − θ(x) ≥ (x − ψ(x)) + ψ(√x) − ψ(u)
-             = R_psi(x)·√x + √x − R_psi(√x)·u − u + R_psi(u)·w
+             = A + v − B − u + C'
+    A  = R_psi(x)·v          B = R_psi(√x)·u          C' = R_psi(u)·w
 
-and with the ψ-bounds `−C ≤ R_psi ≤ C`:
+and with `−C ≤ R_psi ≤ C`, `u ≤ v/xmin` (from `xmin·u ≤ v`) and `w ≤ u` (needs `w ≥ 1`,
+i.e. `u ≥ 1`):
 
-    x − θ(x) ≥ (1 − C)·√x − (C+1)·u + C·w·(−1)   … i.e.  ≥ (1 − C)·√x − (C+1)·u − C·w
+    x − θ(x) ≥ −C·v + v − C·u − v/xmin − C·w
+             ≥ v·(1 − C − L − 2·C·L)        with L = 1/xmin
 
-so that with `u ≥ xmin` (hence `u ≤ √x/xmin`) and `w ≤ ?`:
+so, per range:
 
-    (x − θ(x))/√x ≥ 1 − C − (C+1)/xmin − C·(w/√x)
-                  = 1 − C − (C+1)/xmin − C·x^(−3/8).
+| range | C | L = 1/xmin | lower bound (x−θ(x))/√x |
+|---|---|---|---|
+| [10^12, 32·10^12] | 0.88 | 1/1000 | 1 − 0.88 − 0.001 − 2·0.88·0.001 = **0.11724** |
+| [32·10^12, 10^19] | 0.94 | 1/2000 | 1 − 0.94 − 0.0005 − 2·0.94·0.0005 = **0.05856** |
 
-The remaining estimate is a rational upper bound on `x^(−3/8) = w/(u·√x)` on the two
-ranges, e.g.
+both > 0.05 ⇒ Büthe's (1.7) follows.
 
-| range | xmin | needed bound on x^(−3/8) |
-|---|---|---|
-| [10^12, 32·10^12] | 1000 | ≤ 1/10^6   (from u ≥ 1000 and w ≤ √u ⇒ u·w ≤ 1000·√1000) |
-| [32·10^12, 10^19] | 2000 | ≤ 1/10^6   (u ≥ 2000 ⇒ u·w ≤ 2000·√2000 < 10^6) |
+## Lean pitfalls found in the attempt (read these first)
 
-which then gives
+1. **`Real.sqrt_le_sqrt`** takes **one** explicit argument (the inequality), both endpoints
+   implicit ⇒ use it directly.
+2. **`Real.le_sqrt`** takes the non-negativity hypothesis **first** and then returns an
+   iff ⇒ writing `(Real.le_sqrt h).mpr …` fails with *"Invalid field mpr"* because the result
+   is still a function; apply the hypothesis first.
+3. **`rw [Real.le_sqrt h]` loops**: it rewrites the outer occurrence and then the inner one
+   as well (the goal `1 ≤ √(√x)` became `1 ≤ x`).  Use the monotone form `Real.sqrt_le_sqrt`.
+4. **Division lemmas**: `le_div_iff₀ (hc : 0 < c) : a ≤ b / c ↔ a * c ≤ b` and
+   `div_le_iff₀ (hc : 0 < c) : a / c ≤ b ↔ a ≤ b * c`.
+5. **Atom hygiene (the big one)**: `linarith`/`nlinarith` treat a product of two opaque terms
+   as a single atom, so the *same* quantity must be written in the *same syntactic form* in
+   hypothesis and goal.  `-(C) * L * Real.sqrt x` and `-(C * L * Real.sqrt x)` are **different
+   atoms** ⇒ always keep the coefficients (`C`, `K`, `L`) as separate parameters and write every
+   occurrence in one fixed form.
+6. `nlinarith` cannot derive `w ≥ 1` from `w² ≥ 1000`; get the chain of 1's from
+   `Real.sqrt_le_sqrt` monotonicity, or pass the bound in as a hypothesis.
+7. Keep **no division inside any inequality** — pass `L := 1/xmin` (and `K := C/xmin` for the
+   upper transfer) as separate parameters with the relation as a hypothesis (`hL : L = 1 / xmin`),
+   exactly as `ButheCert.coef_ineq` and `ButheCert.transfer_upper_at` already do.
 
-* range B: 1 − 0.88 − 1.88/1000 − 0.88/10^6 = 0.1181192 > 0.05 ✓
-* range C: 1 − 0.94 − 1.94/2000 − 0.94/10^6 = 0.0590291 > 0.05 ✓
+## Files
 
-so Büthe's (1.7) constant 0.05 follows.
-
-## Implementation sketch (mirror of the upper bound)
-
-1. add a lemma `u_le_v` giving `w ≤ √(v/xmin)` from `u ≥ xmin` (using `w^2 = u`);
-2. state the lower transfer with an extra parameter `L` for the bound on `x^(−3/8)`;
-3. combine with the same `coef_ineq` machinery used by `transfer_upper_at`;
-4. the two range instantiations above give `0.05·√x < x − θ x` by `norm_num`.
-
-The file `ButheCert/ButheConstants.lean` already contains the root lemmas
-(`u_four`, `u_le_of_pow`, `u_ge_of_pow`) and the coefficient lemma (`coef_ineq`)
-needed for this.
+* proven part: `ButheCert/ButheConstants.lean` (`coef_ineq`, `transfer_upper_at`, `buthe_1_6`);
+* this specification: `docs/buthe-1-7-spec.md`;
+* the root lemmas `u_four`, `u_le_of_pow`, `u_ge_of_pow` in `ButheCert/ButheConstants.lean`
+  are the ones needed for the `u ≥ xmin` bookkeeping.
