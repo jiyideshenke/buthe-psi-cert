@@ -1,0 +1,8 @@
+.lake/
+*.olean
+*.ilean
+build.log
+__pycache__/
+*.pyc
+zeros/
+scripts_compile_lean.ps1
