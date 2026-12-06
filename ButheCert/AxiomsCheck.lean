@@ -11,3 +11,4 @@ extra trusted axiom.
 #print axioms ButheCert.buthe_goal
 #print axioms ButheCert.buthe_transfer_upper
 #print axioms ButheCert.buthe_transfer_lower
+#print axioms ButheCert.buthe_theta_eq_sum_Icc

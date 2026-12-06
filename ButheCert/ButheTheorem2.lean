@@ -70,6 +70,14 @@ lemma sqrt_sqrt_ten_pow_12 {x : ℝ} (hx : (10 : ℝ) ^ 12 ≤ x) :
 
 /-! ### The ψ → θ transfer (Büthe §6.1, Lemma 1) -/
 
+/-- Mathlib's `Chebyshev.theta` is the prime log-sum over `p ≤ x`,
+i.e. exactly the function that appears in the frozen platform statements
+(`∑ p ∈ Finset.range (x + 1) with Nat.Prime p, Real.log ↑p`).  This pins the
+definition used by `buthe_goal` down to the statement form of the research desk. -/
+theorem buthe_theta_eq_sum_Icc (x : ℝ) :
+    Chebyshev.theta x = ∑ p ∈ Finset.Icc 0 ⌊x⌋₊ with Nat.Prime p, Real.log (p : ℝ) :=
+  Chebyshev.theta_eq_sum_Icc x
+
 /-- **Büthe (2018) Lemma 1, (6.4)+(6.5), upper direction.**
 
 If |x − ψ(x)| ≤ 0.94·√x on the whole range and θ(x) ≥ ψ(x) − ψ(√x) − 0.0116·√x
