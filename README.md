@@ -32,6 +32,8 @@
 | `cert/buthe_correction_term.py` | **本仓库自产证书**：认证 (6.11) 校正项的数值界 0.0116 |
 | `cert/verify_table1.py` + `cert/buthe_table1_verification.json` | **已发表表 1 的机器核对**：逐行比对 Lean 表与论文 PDF（VERDICT: MATCH） |
 | `cert/buthe_table1.csv` / `cert/buthe_table2.csv` | 论文表 1（ψ 界）/ 表 2（π\* 界）的机读转录 |
+| `cert/gpu_zero_certify.py` + `cert/zeros_certified_card.json` | **带严格误差界的零点认证**：Z(t) 带 Euler–Maclaurin 截断误差闭式上界 ⇒ 严格变号 ⇒ 零点严格括号；并可从零开始 Gram 区间扫描 | ✅ 再认证 199/200；AX 8 卡 149.1 s 认证 1515 个新零点（t ≤ 2000） |
+| `cert/gpu_zeta_z.py` | Z(t) 求值器（Euler–Maclaurin + Stirling 相位），与 mpmath 交叉验证 | ✅ 200 个已验证零点处 \|Z\| ≤ 9.11e-13 |
 | `cert/gpu_buthe_sum.py` + `cert/gpu_buthe_sum.json` | **GPU 显式公式求和核**（torch complex128）：对已验证的 200 个零点做 GPU↔mpmath 比对（相对偏差 **6.5×10⁻¹⁴**），并测得 **4.35×10⁸ 零点/秒** ⇒ T=10¹¹ 的求和阶段 **≈823 s** |
 | `cert/part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上面的比对复现 |
 | `cert/zeros_shard.py` / `validate_shard.py` / `reduce_shards.py` / `run_shard.slurm` | ζ 临界线零点分片生产、预言机校验、归约与 Slurm 作业模板 |

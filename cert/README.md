@@ -8,12 +8,20 @@
 | `buthe_table1.csv` / `buthe_table2.csv` | 表 1（ψ 界）/ 表 2（π\* 界）的机读转录（列为 `x,Mminus_x100,Mplus_x100`） | ✅ |
 | `gpu_buthe_sum.py` | **Büthe 显式公式的 GPU 求和核**（torch complex128）：Σ = √x Σ_γ ℓ_{c,ε}(γ)·e^{iγ log x}/(1/2+iγ)；对**已验证的 200 个零点**做 GPU↔mpmath 实现比对，并测量吞吐量 | ✅ **AX 8 卡实测**：相对偏差 **6.52×10⁻¹⁴**；吞吐 **4.35×10⁸ 零点/秒** ⇒ T=10¹¹（3.58×10¹⁰ 个零点）的**求和阶段只要 ≈823 s（0.23 h）**（论文 CPU 口径：整套约 1,200 h）。输出 `gpu_buthe_sum.json` |
 | `part-1-200.npz` | 已验证的前 200 个 ζ 零点分片（残差 ≤ 6.66e-22），供上表的实现比对复现 | ✅ |
+| `gpu_zeta_z.py` | **Z(t) = e^{iθ(t)}·ζ(1/2+it)**：ζ 用 Euler–Maclaurin（向量化），θ 用 Stirling 级数复 lgamma；与 mpmath 交叉验证 | ✅ 200 个已验证零点处 \|Z\| ≤ 9.11e-13（基线 6.66e-22） |
+| `gpu_zero_certify.py` | **带严格误差界的零点认证 + 从零开始的 Gram 区间扫描**：每个 Z 值带截断误差闭式上界 ⇒ 只有 \|Z\| 超过自身误差界才认定端点符号 ⇒ 严格变号 ⇒ 零点严格括号 | ✅ 再认证 199/200（唯一失败者是 Z 只相切的 Gram 型零点）；AX 8 卡 149.1 s **认证 1515 个新零点**（t ≤ 2000），198 个与已验证分片吻合 |
+| `zeros_certified_card.json` | AX 8 卡产出的认证结果（199/200 再认证 + 1515 个扫描零点及其严格括号） | ✅ |
 | `zeros_shard.py` | ζ 临界线零点分片求解：沿 Gram 点游走 + 区间内 Z 变号枚举 + 二分；输出 `part-<lo>-<hi>.npz`（列 `gamma` / `step` / `resid`） | ✅ 已在成都 Slurm 实测（前 200 个零点与 `mp.zetazero` 预言机**逐位一致**，残差 max 6.66e-22 / median 1.65e-22） |
 | `validate_shard.py` | 以 `mp.zetazero` 为独立预言机逐条比对 + 残差审计 | ✅ |
 | `reduce_shards.py` | 分片合并 + 索引连续性 + 计数一致性 + 单调性检查 → `merged.npz` | ✅ |
 | `run_shard.slurm` | Slurm 作业模板（分区 `cdhcnormal`） | ✅ |
 
-## 成本模型（2026-12-06 实测后的更新）
+## 成本模型（2026-12-06 实测后的更新，含 Euler–Maclaurin 的规模判定）
+
+**Euler–Maclaurin 路线在 Büthe 规模上不可行**（实测）：其截断误差
+`err(t) ~ |B_{2K+2}/(2K+2)!|·(t+2K+1)^(2K+1)·N^(−2K−3/2)`，N=400 时 t=200 ⇒ 1.1e-13、
+t=1000 ⇒ 1.2e-7、t=5000 ⇒ 4.1e+1 ⇒ **N 必须随 t 线性增长（N ≈ 1.2·t）** ⇒
+T = 10^11 处每次评估需 ~10^11 项 ⇒ 必须改用 **Riemann–Siegel 主和（O(√t) 项）+ Hardy–Littlewood 余项**。
 
 Büthe 的整套计算 = ①**产生并认证零点**（用到 T = 10¹¹，约 3.58×10¹⁰ 个；论文用 Odlyzko–Schönage
 多点求值）+ ②**逐零点求和**（本仓库的 GPU 核）。实测表明：

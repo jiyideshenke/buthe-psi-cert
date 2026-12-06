@@ -1,0 +1,143 @@
+{
+ "device": "cpu",
+ "zeros_requested": 20,
+ "shard": "C:\\Users\\qin\\Desktop\\项目\\歌德猜想\\buthe-psi-cert\\cert\\part-1-200.npz",
+ "shard_max_resid": 6.659445857429336e-22,
+ "tol": 1e-06,
+ "certified": [
+  {
+   "index": 1,
+   "gamma_known": 14.134725141734695,
+   "bracket": null,
+   "N": 64
+  },
+  {
+   "index": 2,
+   "gamma_known": 21.022039638771556,
+   "bracket_lo": 21.02203868509724,
+   "bracket_hi": 21.022039638771556,
+   "N": 74
+  },
+  {
+   "index": 3,
+   "gamma_known": 25.01085758014569,
+   "bracket": null,
+   "N": 82
+  },
+  {
+   "index": 4,
+   "gamma_known": 30.424876125859512,
+   "bracket_lo": 30.424876125859512,
+   "bracket_hi": 30.42487707953383,
+   "N": 92
+  },
+  {
+   "index": 5,
+   "gamma_known": 32.93506158773919,
+   "bracket": null,
+   "N": 97
+  },
+  {
+   "index": 6,
+   "gamma_known": 37.586178158825675,
+   "bracket_lo": 37.58617720515136,
+   "bracket_hi": 37.586178158825675,
+   "N": 107
+  },
+  {
+   "index": 7,
+   "gamma_known": 40.9187190121475,
+   "bracket": null,
+   "N": 113
+  },
+  {
+   "index": 8,
+   "gamma_known": 43.327073280915,
+   "bracket_lo": 43.327073280915,
+   "bracket_hi": 43.32707423458932,
+   "N": 118
+  },
+  {
+   "index": 9,
+   "gamma_known": 48.00515088116716,
+   "bracket": null,
+   "N": 128
+  },
+  {
+   "index": 10,
+   "gamma_known": 49.7738324776723,
+   "bracket_lo": 49.773831523997984,
+   "bracket_hi": 49.7738324776723,
+   "N": 131
+  },
+  {
+   "index": 11,
+   "gamma_known": 52.970321477714464,
+   "bracket": null,
+   "N": 137
+  },
+  {
+   "index": 12,
+   "gamma_known": 56.44624769706339,
+   "bracket_lo": 56.446246743389075,
+   "bracket_hi": 56.44624769706339,
+   "N": 144
+  },
+  {
+   "index": 13,
+   "gamma_known": 59.34704400260235,
+   "bracket": null,
+   "N": 150
+  },
+  {
+   "index": 14,
+   "gamma_known": 60.83177852460981,
+   "bracket_lo": 60.83177852460981,
+   "bracket_hi": 60.831779478284126,
+   "N": 153
+  },
+  {
+   "index": 15,
+   "gamma_known": 65.1125440480816,
+   "bracket": null,
+   "N": 162
+  },
+  {
+   "index": 16,
+   "gamma_known": 67.07981052949417,
+   "bracket_lo": 67.07980957581985,
+   "bracket_hi": 67.07981052949417,
+   "N": 166
+  },
+  {
+   "index": 17,
+   "gamma_known": 69.54640171117398,
+   "bracket": null,
+   "N": 171
+  },
+  {
+   "index": 18,
+   "gamma_known": 72.0671576744819,
+   "bracket_lo": 72.06715672080759,
+   "bracket_hi": 72.0671576744819,
+   "N": 176
+  },
+  {
+   "index": 19,
+   "gamma_known": 75.70469069908393,
+   "bracket": null,
+   "N": 183
+  },
+  {
+   "index": 20,
+   "gamma_known": 77.1448400688748,
+   "bracket_lo": 77.1448400688748,
+   "bracket_hi": 77.14484102254912,
+   "N": 186
+  }
+ ],
+ "zeros_bracketed": 10,
+ "zeros_total": 20,
+ "seconds": 0.10442876815795898,
+ "verdict": "FAIL"
+}

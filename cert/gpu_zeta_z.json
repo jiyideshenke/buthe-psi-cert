@@ -1,0 +1,42 @@
+{
+ "device": "cpu",
+ "torch": "2.12.1+cpu",
+ "N": 400,
+ "zeros_check": {
+  "zeros": 200,
+  "shard_max_resid": 6.659445857429336e-22,
+  "max_abs_Z_at_zeros": 9.110492011609122e-13,
+  "median_abs_Z_at_zeros": 1.0666910266348291e-13,
+  "verdict": "PASS"
+ },
+ "mpmath_cross_check": {
+  "points": 40,
+  "range": [
+   20.0,
+   5000.0
+  ],
+  "dps": 40,
+  "max_abs_error": 32.35373921188007,
+  "median_abs_error": 0.25949005152445564
+ },
+ "throughput": [
+  {
+   "points": 10000,
+   "N": 400,
+   "seconds": 0.028278827667236328,
+   "points_per_second": 353621.44844448194
+  },
+  {
+   "points": 100000,
+   "N": 400,
+   "seconds": 0.21868038177490234,
+   "points_per_second": 457288.39134245954
+  },
+  {
+   "points": 1000000,
+   "N": 400,
+   "seconds": 2.3192975521087646,
+   "points_per_second": 431165.03058901365
+  }
+ ]
+}
