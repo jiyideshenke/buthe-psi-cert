@@ -1,0 +1,73 @@
+{
+  "source": "zeros_0_1e7.npy",
+  "size": 169089128,
+  "n": 8,
+  "step": 21136141,
+  "sha256_source": "a5ce4d3042c02ef77c6dc5f90366bc7f6eb74cbf170866356e4c4672caf4a1fc",
+  "parts": [
+    {
+      "part": 1,
+      "offset": 0,
+      "bytes": 21136141,
+      "sha256": "e29ccbcfddee1d92b179b65bc10b7d4f19a03a6559171676548a9d9edfbf67fd",
+      "json": "blob1.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 2,
+      "offset": 21136141,
+      "bytes": 21136141,
+      "sha256": "8462e1a83acfb817c37faeee73b32ad7ae30a27e6731ce2eaa487a87dca26d41",
+      "json": "blob2.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 3,
+      "offset": 42272282,
+      "bytes": 21136141,
+      "sha256": "eb4878516edbff0a2fe82259d5f006505c1ec45656d29e5411e2ce9a85e65a86",
+      "json": "blob3.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 4,
+      "offset": 63408423,
+      "bytes": 21136141,
+      "sha256": "a8c1d77cdba4f5073208e5f5c8b3b2badc094a83f5f228fef16ca6fe1639efc7",
+      "json": "blob4.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 5,
+      "offset": 84544564,
+      "bytes": 21136141,
+      "sha256": "dae3c5bb2425c78a38e3ab258365062fd2dc5ac2fd52075aec6695a163242e38",
+      "json": "blob5.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 6,
+      "offset": 105680705,
+      "bytes": 21136141,
+      "sha256": "5f7ea682e9e23c2ec2cee98a0093c2cd569e4a2efbf80756101d3406687d4e3e",
+      "json": "blob6.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 7,
+      "offset": 126816846,
+      "bytes": 21136141,
+      "sha256": "859585831fc122ddedcd619984021f58a1591e692c32da2d27e32d2a88448129",
+      "json": "blob7.json",
+      "json_MB": 28.2
+    },
+    {
+      "part": 8,
+      "offset": 147952987,
+      "bytes": 21136141,
+      "sha256": "f17a0e95abd123b8d9efbceaad522cef93c30402a3830e62e8f40a2e2e9c612a",
+      "json": "blob8.json",
+      "json_MB": 28.2
+    }
+  ]
+}
